@@ -15,7 +15,6 @@ on:
     workflows: ["Deploy frontend to GitHub Pages"]
     types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
