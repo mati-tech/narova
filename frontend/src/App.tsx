@@ -69,7 +69,6 @@ function jobFailureMessage(code?: string | null): string {
       return 'No video was delivered. Narova cleared the temporary job data.'
   }
 }
-}
 
 export default function App() {
   const [prompt, setPrompt] = useState('')
