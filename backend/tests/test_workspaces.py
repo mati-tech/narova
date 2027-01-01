@@ -2,7 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from app.workspaces import TemporaryWorkspace, WorkspaceClosedError
+from app.workspaces import (
+    TemporaryWorkspace,
+    WorkspaceClosedError,
+    cleanup_orphan_workspaces,
+)
 
 
 def test_workspace_is_private_and_cleanup_is_idempotent(tmp_path: Path) -> None:
@@ -56,3 +60,30 @@ def test_workspace_refuses_symlink_root(tmp_path: Path) -> None:
     link.symlink_to(real, target_is_directory=True)
     with pytest.raises(ValueError, match="symbolic link"):
         TemporaryWorkspace(root=link)
+
+
+
+def test_startup_cleanup_removes_orphaned_job_directories(tmp_path: Path) -> None:
+    root = tmp_path / "narova"
+    first = root / "job-first"
+    second = root / "job-second"
+    unrelated = root / "keep-this"
+    first.mkdir(parents=True)
+    second.mkdir()
+    unrelated.mkdir()
+    (first / "clip.mp4").write_bytes(b"old")
+    assert cleanup_orphan_workspaces(root) == 2
+    assert not first.exists()
+    assert not second.exists()
+    assert unrelated.exists()
+
+
+def test_startup_cleanup_does_not_follow_symlink_root(tmp_path: Path) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    job = real / "job-keep"
+    job.mkdir()
+    link = tmp_path / "narova-link"
+    link.symlink_to(real, target_is_directory=True)
+    assert cleanup_orphan_workspaces(link) == 0
+    assert job.exists()
