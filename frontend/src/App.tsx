@@ -49,6 +49,28 @@ function apiErrorMessage(status: number, payload: unknown): string {
   return detail?.message || 'We could not start this video. Please check your prompt and try again.'
 }
 
+function jobFailureMessage(code?: string | null): string {
+  switch (code) {
+    case 'provider_authentication_failed':
+      return 'Agnes rejected the API key (HTTP 401). No video was generated. Replace AGNES_API_KEY in Render with an active key from your Agnes dashboard, then try again.'
+    case 'provider_insufficient_quota':
+      return 'Agnes reported insufficient balance or quota (HTTP 402). No paid fallback was used. Check the free API quota and account balance before trying again.'
+    case 'provider_model_or_endpoint_not_found':
+      return 'Agnes could not find this model or endpoint. The model integration needs correction before another attempt.'
+    case 'provider_rate_limited':
+      return 'Agnes rate-limited the request. Wait for the provider limit window to reset before trying again.'
+    case 'provider_request_rejected':
+      return 'Agnes rejected the request parameters. The integration needs a request-format correction.'
+    case 'provider_temporarily_unavailable':
+      return 'Agnes video service is temporarily unavailable. No paid fallback was attempted.'
+    case 'provider_timeout':
+      return 'Agnes did not respond within the allowed time. Check provider task status before submitting another request.'
+    default:
+      return 'No video was delivered. Narova cleared the temporary job data.'
+  }
+}
+}
+
 export default function App() {
   const [prompt, setPrompt] = useState('')
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('16:9')
@@ -277,8 +299,9 @@ export default function App() {
         {job.status === 'completed' && downloadStarted && <p className="success-notice"><CheckCircle2 size={15}/> Download started. Your temporary video will be deleted after delivery.</p>}
         {job.status === 'completed' && !job.download_url && <p className="poll-notice">The temporary download window has expired. Start a new video to continue.</p>}
         {(job.status === 'failed' || job.status === 'cancelled') && <div className="job-finished-actions">
-          {job.error_code && <span className="error-code">Reference: {job.error_code}</span>}
-          <button className="secondary-button" onClick={resetStudio}>Start another video <ArrowRight size={15}/></button>
+          <p className="job-failure-message">{jobFailureMessage(job.error_code)}</p>
+          {job.error_code && <span className="error-code">Diagnostic: {job.error_code}</span>}
+          <button className="secondary-button" onClick={resetStudio}>Try again <ArrowRight size={15}/></button>
         </div>}
       </section>}
 
