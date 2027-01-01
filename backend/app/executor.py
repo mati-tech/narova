@@ -20,9 +20,6 @@ from app.workspaces import TemporaryWorkspace
 DEFAULT_EXECUTION_TIMEOUT_SECONDS = 25 * 60
 DEFAULT_MAX_CONCURRENT_JOBS = 1
 DEFAULT_MAX_PENDING_JOBS = 1
-MAX_WORKSPACE_BYTES = 200 * 1024 * 1024 + 250 * 1024 * 1024
-
-
 class JobQueueFullError(RuntimeError):
     """Raised when the bounded in-memory execution queue is full."""
 
