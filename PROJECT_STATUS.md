@@ -2,7 +2,7 @@
 
 **Last updated:** 2027-01-01  
 **Current phase:** Phase 5 — Integrated application; provider authentication and $0 account eligibility unresolved  
-**Overall status:** Frontend and Render API are deployed. The media pipeline and bounded executor are wired. One real integration request reached Agnes but was rejected with HTTP 401 before a video task was created. The provider gate has been set to OFF; the Render rollout and a fresh smoke check are in progress.
+**Overall status:** Frontend and Render API are deployed. The media pipeline and bounded executor are wired. One real integration request reached Agnes but was rejected with HTTP 401 before a video task was created. The provider gate is OFF; the latest Render deployment and post-deploy smoke test confirm generation is disabled.
 
 ## Locked target
 
@@ -17,8 +17,9 @@
 
 - [x] Frontend and FastAPI foundation deployed.
 - [x] Connected the frontend studio to readiness, job creation, progress polling, cancellation and MP4 download APIs.
+- [x] Added no-store browser fetches for readiness and job polling, a manual readiness recheck, and no-cache response headers for all API responses.
 - [x] Frontend GitHub Pages build and deployment passed on commit `a9ac71f`.
-- [x] Render smoke workflow passed: API healthy, FFmpeg/ffprobe present and CORS valid. That smoke run observed the provider gate enabled; it has since been set to false and must be rechecked after the latest Render deployment.
+- [x] Latest Render smoke workflow passed: API healthy, FFmpeg/ffprobe present, CORS valid, `generation_enabled=false` and `provider_enabled=false`.
 - [x] Agnes Video 2.5 Flash adapter scaffold and API payload/polling path implemented.
 - [x] Paid Agnes Video 2.5 model rejected by the adapter allowlist.
 - [x] Provider disabled by default; explicit free-access gate required.
@@ -32,7 +33,7 @@
 - [x] Job creation fails closed with HTTP 503 while the executor is unavailable; no fake queued jobs or provider requests are created.
 - [x] Added secure per-job temporary workspace: restrictive permissions on root and job directories, path traversal protection, symlink checks, size accounting and idempotent cleanup.
 - [x] Added startup cleanup of orphaned job workspaces after a process restart (single-worker deployment).
-- [x] Backend CI previously passed Ruff and pytest (119 tests on commit `9c80011`). A later run exposed one Ruff import-order issue in `executor.py`; the current main branch contains the corrected import order, and the newest backend changes will rerun CI.
+- [x] Latest Backend CI passed Ruff and pytest: **120 tests passed** on the API no-cache change; import ordering is clean.
 - [x] Added FFmpeg/ffprobe assembly for a 30-second H.264 MP4 with landscape, portrait and square output, stream checks, safe filenames, file-size bounds, one-thread encoding and processing timeout.
 - [x] Added a deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no LLM API cost.
 - [x] Added bounded provider polling with exponential backoff; generation-create requests are never automatically retried after ambiguous failures.
