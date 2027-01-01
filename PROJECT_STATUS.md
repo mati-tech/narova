@@ -24,6 +24,8 @@
 - [x] Provider tests cover model gates and 4–12 second clip duration constraints.
 - [x] Added a process-local, thread-safe ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
 - [x] Added deterministic tests for job expiry, cleanup, invalid transitions and prompt removal.
+- [x] Added a public job-status serializer that omits the private prompt; regression test passes.
+- [x] Latest backend CI run passed: Ruff and pytest.
 
 ## Provider verification — BLOCKED
 
@@ -54,6 +56,7 @@ References:
 - Prompt is held only while a job is active and cleared on completion, failure or cancellation.
 - Only lifecycle metadata is intended for public status responses; prompt must never be returned or logged.
 - This is the storage foundation, not yet an end-to-end job API or generation worker.
+- Latest source commit: `45e1991` (job store import fix); latest CI run passed.
 
 ## Live services
 
