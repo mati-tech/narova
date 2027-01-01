@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
-- Established Narova as a text/story-to-video creation platform.
-- Documented GitHub Pages, Render and Supabase architecture.
-- Established milestone-based engineering and grouped-commit policy.
+- Added React + TypeScript + Vite frontend foundation and responsive landing page.
+- Added FastAPI backend with system health and readiness endpoints.
+- Added backend health tests and GitHub Actions CI.
+- Added GitHub Pages deployment workflow and Render API Blueprint.
+- Updated project status and improvement backlog for Phase 1.

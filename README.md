@@ -2,45 +2,51 @@
 
 **Turn your ideas into videos.**
 
-Narova is a planned AI-assisted video creation platform. Its initial product direction is to transform a written idea or story into a structured video project: script, scenes, visual assets, narration, subtitles, and an exportable video.
+Narova is an AI-assisted video creation platform in development. Its goal is to transform a written idea, story or product brief into a structured video project: script, scenes, visual assets, narration, subtitles and an exportable video.
 
-## Product direction
+## Current implementation
 
-Narova will be developed in verified, substantial milestones. Each milestone should deliver a coherent set of related changes rather than a sequence of tiny commits.
+- Responsive React + TypeScript + Vite landing page.
+- FastAPI backend foundation with system health and readiness endpoints.
+- Backend health tests and GitHub Actions CI workflow.
+- GitHub Pages frontend deployment workflow.
+- Render Blueprint for the API service.
 
-### Initial architecture
+The prompt form is currently a frontend placeholder. It does not yet create or save a project, and AI generation is not connected.
+
+## Architecture
 
 - **Frontend:** React + TypeScript + Vite, deployed as a static site on GitHub Pages.
 - **Backend:** Python + FastAPI, deployed on Render.
-- **Database and authentication:** Supabase (PostgreSQL and Supabase Auth).
-- **Media storage:** Supabase Storage initially, behind a storage abstraction so it can be replaced as video sizes grow.
-- **Video processing:** FFmpeg.
-- **AI orchestration:** provider-agnostic Python services for script generation, scene planning, text-to-speech, image generation, and optional video generation.
-- **Long-running jobs:** background worker/queue design; do not run video rendering inside ordinary API request handlers.
+- **Database and authentication:** Supabase PostgreSQL and Supabase Auth.
+- **Media storage:** Supabase Storage behind a replaceable storage abstraction.
+- **Video processing:** FFmpeg/ffprobe.
+- **AI orchestration:** provider-agnostic services for script generation, scene planning, text-to-speech, image generation and optional video generation.
+- **Long-running jobs:** a separate background worker; video rendering must not run inside ordinary API requests.
+- **GPU inference:** use a dedicated GPU service/provider when required.
 
-## Current status
+## Project tracking
 
-The repository foundation is being established. No production application, database, external AI provider, or deployment has been configured yet.
-
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) for the implementation roadmap and decisions.
+- [Master plan](docs/MASTER_PLAN.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Current status](PROJECT_STATUS.md)
+- [Improvement backlog](improvement.md)
+- [Agent engineering instructions](AGENT.md)
 
 ## Development principles
 
 1. Build complete, testable slices of functionality.
-2. Group related work into meaningful commits.
+2. Group related work into meaningful commits, not one-line micro-commits.
 3. Run relevant tests and report actual results.
-4. Keep secrets out of Git; use environment variables and provider secrets.
-5. Keep the platform usable when optional AI providers are unavailable.
-6. Never claim a deployment or test succeeded without verifying it.
-7. Make cloud costs and user data transfers explicit.
+4. Keep secrets out of Git and browser bundles.
+5. Keep optional AI providers replaceable.
+6. Make cloud costs and user data transfers explicit.
+7. Never claim a deployment or test succeeded without verifying it.
 
-## Planned deployment
+## Deployment
 
-- Frontend: GitHub Pages at a custom domain to be selected later.
-- API: Render.
-- Database/auth/storage: Supabase.
-- Worker: Render background worker or a suitable external worker runtime, depending on rendering workload and resource limits.
+- GitHub Pages serves the static frontend only.
+- Render hosts the API and background worker.
+- Supabase provides database, authentication and storage.
 
-## License
-
-Not yet selected.
+No production database, AI provider credentials or Render environment secrets have been configured yet.

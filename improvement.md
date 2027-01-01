@@ -1,23 +1,25 @@
 # Narova Improvement Backlog
 
-Track work here; mark items complete only after implementation and verification.
-
 ## P0 — Foundation and MVP
-- [ ] React + TypeScript + Vite frontend.
-- [ ] Responsive landing page and application shell.
-- [ ] GitHub Pages base path and deployment workflow.
-- [ ] FastAPI backend and health/readiness endpoints.
-- [ ] Typed API configuration and CORS allowlist.
-- [ ] Python linting, formatting and pytest.
-- [ ] Frontend linting, typecheck, tests and production build.
+- [x] React + TypeScript + Vite frontend shell.
+- [x] Responsive landing page and application shell.
+- [x] GitHub Pages deployment workflow.
+- [x] FastAPI backend and health/readiness endpoints.
+- [x] CORS configuration from environment.
+- [x] Backend lint/test configuration and health tests.
+- [x] Backend CI workflow.
+- [x] Render Blueprint for API service.
+- [ ] Commit npm lockfile and verify frontend build.
+- [ ] Verify backend lint and tests in CI.
+- [ ] Configure GitHub Pages source and custom domain.
 - [ ] Supabase Auth integration.
 - [ ] SQLAlchemy models and Alembic migrations.
 - [ ] Project CRUD with ownership tests.
-- [ ] Script/storyboard interface and mock provider.
-- [ ] Scene editing UI and persistence.
+- [ ] Script/storyboard interface and provider abstraction.
+- [ ] Scene editing and persistence.
 - [ ] Background job abstraction and progress UI.
 - [ ] Storage abstraction and signed URL access.
-- [ ] FFmpeg rendering with synthetic test fixtures.
+- [ ] FFmpeg rendering with synthetic fixtures.
 
 ## P1 — Generation quality
 - [ ] Real LLM adapters and structured output validation.
@@ -34,10 +36,3 @@ Track work here; mark items complete only after implementation and verification.
 - [ ] Admin observability.
 - [ ] Data export and project deletion.
 - [ ] Team/workspace support if validated.
-
-## Engineering
-- [ ] Threat model auth, uploads, signed URLs and job dispatch.
-- [ ] Provider timeout/retry/idempotency tests.
-- [ ] Worker monitoring.
-- [ ] Backup and recovery docs.
-- [ ] End-to-end prompt-to-export tests.
