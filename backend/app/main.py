@@ -74,6 +74,7 @@ async def readiness() -> dict[str, bool | str]:
         "status": "ready" if GENERATION_PIPELINE_READY else "degraded",
         "api": True,
         "generation": GENERATION_PIPELINE_READY,
+        "checks": "not_configured" if not GENERATION_PIPELINE_READY else "configured",
     }
 
 
