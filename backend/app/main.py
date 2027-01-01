@@ -4,13 +4,12 @@ from contextlib import asynccontextmanager, suppress
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, status
-from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from starlette.background import BackgroundTask
 
 from app.artifacts import ArtifactNotFoundError, EphemeralArtifactStore
-
 from app.jobs import (
     EphemeralJobStore,
     InvalidJobTransitionError,
