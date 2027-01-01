@@ -178,7 +178,7 @@ def test_rejects_invalid_media_after_download(
         "probe_media",
         lambda path: MediaInfo(10, False, False),
     )
-    with pytest.raises(MediaDownloadError, match="not valid video"):
+    with pytest.raises(MediaDownloadError, match="no video stream"):
         asyncio.run(
             download_video_clip(
                 "https://cdn.example/video.mp4",
