@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 5 — Full application wired; resolving Agnes API-key authentication  
-**Overall status:** Frontend and Render API deployed. Full media pipeline and bounded job executor are wired; job creation is enabled for testing; the first real request reached Agnes but failed with HTTP 401 because the configured API key was rejected. Agnes video generation is locked OFF pending account-level zero-cost verification.
+**Current phase:** Phase 5 — Integrated application; provider authentication and $0 account eligibility unresolved  
+**Overall status:** Frontend and Render API are deployed. The media pipeline and bounded executor are wired. One real integration request reached Agnes but was rejected with HTTP 401 before a video task was created. The provider gate has been set to OFF; the Render rollout and a fresh smoke check are in progress.
 
 ## Locked target
 
@@ -18,7 +18,7 @@
 - [x] Frontend and FastAPI foundation deployed.
 - [x] Connected the frontend studio to readiness, job creation, progress polling, cancellation and MP4 download APIs.
 - [x] Frontend GitHub Pages build and deployment passed on commit `a9ac71f`.
-- [x] Render smoke workflow passed: API healthy, FFmpeg/ffprobe present, CORS valid; provider/generation remain disabled as intended.
+- [x] Render smoke workflow passed: API healthy, FFmpeg/ffprobe present and CORS valid. That smoke run observed the provider gate enabled; it has since been set to false and must be rechecked after the latest Render deployment.
 - [x] Agnes Video 2.5 Flash adapter scaffold and API payload/polling path implemented.
 - [x] Paid Agnes Video 2.5 model rejected by the adapter allowlist.
 - [x] Provider disabled by default; explicit free-access gate required.
@@ -32,7 +32,7 @@
 - [x] Job creation fails closed with HTTP 503 while the executor is unavailable; no fake queued jobs or provider requests are created.
 - [x] Added secure per-job temporary workspace: restrictive permissions on root and job directories, path traversal protection, symlink checks, size accounting and idempotent cleanup.
 - [x] Added startup cleanup of orphaned job workspaces after a process restart (single-worker deployment).
-- [x] Latest backend CI passed Ruff and pytest: 119 tests on commit `9c80011`.
+- [x] Backend CI previously passed Ruff and pytest (119 tests on commit `9c80011`). A later run exposed one Ruff import-order issue in `executor.py`; the current main branch contains the corrected import order, and the newest backend changes will rerun CI.
 - [x] Added FFmpeg/ffprobe assembly for a 30-second H.264 MP4 with landscape, portrait and square output, stream checks, safe filenames, file-size bounds, one-thread encoding and processing timeout.
 - [x] Added a deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no LLM API cost.
 - [x] Added bounded provider polling with exponential backoff; generation-create requests are never automatically retried after ambiguous failures.
@@ -51,7 +51,7 @@ Agnes public documentation confirms the standard `agnes-video-2.5` model has a 7
 
 Agnes's public model reference describes `agnes-video-2.5-flash` as a limited-time $0/second promotion, but this does not prove that the configured API key has that entitlement or a guaranteed free quota. A missing payment card is not sufficient proof that no credits or other balance can be consumed.
 
-**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. No video-generation request has been submitted. Do not enable the flag or run a real generation test until the Agnes console/account explicitly confirms that this exact model and API key are billed at $0, with no paid credits, subscription credits, or fallback billing path involved.
+**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` has been saved in Render. A prior controlled request was submitted, but Agnes returned HTTP 401 before a provider task was created; no video was generated. Public references describe a limited-time $0/second offer for default-user trial access. Agent Plan usage is not eligible for the model-level free offer. Confirm the account's plan and exact key entitlement before any further live generation attempt. The app has no paid fallback, but account-level billing eligibility must still be established.
 
 References:
 - [Agnes Video 2.5 official API and billing documentation](https://agnes-ai.com/en/docs/agnes-video-25)
@@ -75,7 +75,7 @@ References:
 - `DELETE /jobs/{job_id}` cancels active in-memory jobs and clears the prompt.
 - Unknown jobs return 404; terminal jobs cannot be cancelled again (409).
 - Process-local memory only; no database or permanent job history.
-- 20-minute default TTL; expired jobs are removed on lookup or explicit cleanup.
+- 30-minute default TTL; expired jobs are removed on lookup or explicit cleanup.
 - Process-local state is lost on Render restart. A production executor must account for restarts and must not imply durable jobs.
 
 ## Live services
@@ -97,7 +97,7 @@ References:
 - [x] Implement the FFmpeg assembly module.
 - [x] Implement expiring MP4 artifact storage and download endpoint.
 - [x] Connect media generation, artifact publishing and expiring download delivery to the job executor.
-- [ ] Connect the frontend prompt form to the job API only when creation can execute real work.
+- [x] Connect the frontend prompt form to the job API; submission remains disabled unless provider readiness is confirmed.
 - [ ] Verify end-to-end cleanup on success, failure, timeout, cancellation and restart once the executor is connected.
 - [ ] Run a short video test only after the $0 account entitlement is explicitly confirmed.
 
@@ -112,5 +112,6 @@ Temporary files and short-lived job state only. Never log prompts, media, signed
 - [x] The provider returned HTTP 401; Agnes rejected the configured API key before generation. No video was produced.
 - [x] Added safe provider error classification and logs without exposing response bodies, prompts or API secrets.
 - [x] Frontend now explains provider authentication, insufficient quota, model-not-found, rate-limit and temporary provider errors; Pages build/deploy passed on commit `c049ca1`.
-- [ ] Replace `AGNES_API_KEY` in Render with a valid active Agnes API key, then rerun the real 30-second test.
-- [ ] Confirm Agnes dashboard Usage/Billing remains at zero after the rejected 401 request.
+- [ ] Confirm the Agnes account is on default-user trial access (not Agent Plan) and the model/key still show $0/second in the account console.
+- [ ] Confirm the configured API key is active and correct without sharing it in chat.
+- [ ] After both checks, manually dispatch the live-video workflow with its explicit zero-cost confirmation, then verify output duration and cleanup.
