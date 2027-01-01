@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
-
-import httpx
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from app.artifacts import EphemeralArtifactStore
 from app.jobs import (
