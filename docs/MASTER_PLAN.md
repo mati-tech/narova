@@ -2,17 +2,33 @@
 
 ## Vision
 
-Narova turns a user's idea into a real AI-generated video. The user submits a prompt, receives a finished MP4, and Narova deletes all user content and temporary assets. This is not a video library, editor workspace or long-video clipping application.
+Narova turns a user's idea into a real AI-generated 30-second video. The user submits a prompt, receives a finished MP4, and Narova deletes all Narova-controlled temporary inputs and assets. This is not a video library, editor workspace or long-video clipping application.
 
-## Non-negotiable product requirements
+## Locked product configuration
 
-- Simple flow: prompt → generate → download.
-- No permanent user accounts, prompt history, project library or saved videos in the MVP.
+| Requirement | Decision |
+|---|---|
+| Final duration | 30 seconds |
+| Quality | Maximum available from verified free model access |
+| AI generation budget | **$0.00 per video — hard limit** |
+| Paid fallback | Forbidden |
+| Automatic credit purchase | Forbidden |
+| Permanent media storage | None |
+| User history/library | None |
+| Delivery | MP4 download, then delete |
+
+The free model may not match the quality of paid premium services. If free quota is unavailable, Narova must wait/fail gracefully rather than charge.
+
+## Non-negotiable requirements
+
+- Prompt → generate → download → delete.
+- No permanent accounts, project history, media library or saved prompts in the MVP.
 - No permanent storage of uploads, scripts, images, audio or generated videos.
 - Temporary processing data is deleted after delivery or on failure, cancellation or expiry.
 - Minimal job state and download tokens expire automatically.
-- The service must show/limit estimated generation cost before starting.
-- External AI provider data retention must be reviewed and disclosed; Narova cannot promise deletion inside a provider's systems.
+- The API must reject any model/route whose cost is non-zero or unknown.
+- No paid fallback, billing auto-reload, paid retry or hidden charge.
+- External AI provider data retention must be reviewed and disclosed.
 
 ## Delivery snapshot
 
@@ -21,81 +37,86 @@ Narova turns a user's idea into a real AI-generated video. The user submits a pr
 - [x] GitHub Pages frontend deployment verified.
 - [x] Render API deployment and `/health` verification.
 - [x] User confirmed no permanent storage/library/history.
-- [ ] Phase 2: temporary job lifecycle, queue, limits and cleanup.
-- [ ] Phase 3: LLM prompt-to-script/storyboard adapter.
-- [ ] Phase 4: real video-generation provider integration.
-- [ ] Phase 5: FFmpeg composition, download and deletion verification.
-- [ ] Phase 6: cost controls, abuse protection and production hardening.
+- [x] User selected 30 seconds, maximum available free quality and $0 generation budget.
+- [ ] Phase 2: temporary job lifecycle, quota guard, progress and cleanup.
+- [ ] Phase 3: free LLM prompt-to-script/storyboard adapter.
+- [ ] Phase 4: verify and integrate a genuinely free video-generation API.
+- [ ] Phase 5: FFmpeg 30-second composition, download and deletion verification.
+- [ ] Phase 6: cost safeguards, abuse protection and production hardening.
 
 ## MVP workflow
 
-1. User enters a text prompt and selects duration, aspect ratio and quality.
-2. API validates the request, estimates cost and creates a short-lived job token.
-3. Worker asks an LLM to produce a compact script and scene plan.
-4. Video provider generates moving scenes (text-to-video or image-to-video).
-5. Optional TTS/audio provider creates narration or sound if needed.
-6. FFmpeg assembles the scenes, audio and captions into a final MP4.
-7. User downloads the MP4 through an expiring endpoint.
-8. Narova deletes all inputs, intermediate files, output files and job state.
+1. User enters a text prompt.
+2. API validates request and checks the free-provider allowlist/quota.
+3. Free LLM creates a structured 30-second scene plan.
+4. Free video API generates several short moving clips.
+5. Optional free TTS creates narration only if its quota/API is genuinely free.
+6. FFmpeg assembles clips, audio and captions into a 30-second MP4.
+7. User downloads through a short-lived endpoint.
+8. Narova deletes all temporary inputs, clips, audio, output and job state.
 
-## AI provider strategy
+## Provider strategy
 
-### LLM (planning, not video rendering)
-- Start with a free-tier text model for development, such as a suitable Gemini Flash free-tier model or OpenRouter free model.
-- Keep an LLM adapter so model IDs can change without rewriting the app.
-- LLM usage is usually a much smaller cost than video generation.
-- Free API quotas are rate-limited and may change; don't make production availability depend on a free tier.
+### First video candidate: Agnes AI free/default access
 
-### Real video generation
-- Integrate one provider first, behind a common interface.
-- Evaluate quality using the same fixed prompts, shot types and output settings.
-- Compare realism, motion consistency, prompt adherence, duration, resolution, native audio, watermarking, API availability, commercial rights, data policy and price.
-- Keep a second provider as a fallback only after the first path works end-to-end.
-- Don't describe slideshow/image-pan output as full text-to-video generation.
+- Verify the exact free model ID, endpoint, account eligibility, rate limits, output quality and data policy.
+- Official Agnes documentation publishes paid pricing for Agnes Video 2.5; this model is not allowed in the $0 configuration.
+- Some Agnes free/default routes are advertised, but the account's actual entitlement and exact free video model must be verified before implementation.
+- A third-party repository claiming unlimited free use is not proof of an unlimited or permanent official API entitlement.
+- Implement only an explicit allowlist of models confirmed to cost $0 for the active account.
+- If the provider exposes no reliable quota/billing signal, disable automatic production use until verified.
 
-### Video composition
-- Use FFmpeg for clip sequencing, transitions, subtitles, voice and sound mixing.
-- Do not generate every pixel locally on Render; use an external video model API.
-- Do not promise unlimited/free generation.
+### Google Flow — manual benchmark only
 
-## Cost-control design
+Google Flow offers free daily consumer credits, with model and generation limits. It is useful for comparing visual quality, but it is not a public backend API entitlement. Do not automate the consumer UI or use it as Narova's production API.
 
-- Display an estimate before generation.
-- Set maximum duration, resolution and scene count per request.
-- Set a hard per-job and daily provider-spend ceiling.
-- Limit retries; require a new user action before expensive regeneration.
-- Record only transient usage totals while a job is active; do not retain user content.
-- Measure real provider costs before adding subscriptions or public quotas.
+### Wan open-weight models — optional experiment
 
-## Temporary data lifecycle
+Open weights avoid per-request model API charges, but video inference requires GPU compute. Use only a genuinely free hosted GPU runtime with appropriate usage rights and availability. No paid GPU, Render GPU or assumed-free notebook.
 
-- Job state: short TTL, no permanent database row.
-- Worker files: isolated temporary directory per job.
-- Output: stream to the user where possible; otherwise use temporary storage with a short expiry.
-- Delete on download, failure, cancellation and timeout.
-- Run periodic orphan cleanup and cleanup after worker restart.
-- Make deletion idempotent and test every exit path.
-- Avoid raw prompt/media logging.
+### LLM
 
-## Architecture
+Use a free text-model tier for prompt expansion, scripts and scene planning. Keep the LLM adapter separate from the video provider. Free LLM access does not imply free video generation.
+
+## Quality and composition plan
+
+- Aim for a coherent 30-second story assembled from multiple short generated shots.
+- Use consistent character/subject descriptions, style, lighting and shot continuity instructions in the scene plan.
+- Generate at the highest resolution supported by the free entitlement, not an unsupported premium setting.
+- Use FFmpeg for clip timing, transitions, audio normalization, optional narration and captions.
+- Run a fixed evaluation set: cinematic landscape, product advert, human subject, nature/action, animated scene.
+- Score prompt adherence, motion coherence, identity consistency, artifacts, resolution, audio and render success.
+- Never disguise still-image pans or slideshows as real text-to-video output.
+
+## Zero-cost controls
+
+- Hard ceiling: $0.00.
+- Allowlist only verified free provider/model/route combinations.
+- Reject unknown or paid model IDs and any request with non-zero or uncertain price.
+- No card-backed auto top-up, credit purchase or paid fallback.
+- Cap duration at 30 seconds, scene count, concurrency, input size, retries and generation time.
+- Do not retry failed/poor scenes automatically without checking that the provider call remains free.
+- On quota exhaustion, show a wait/retry-later message.
+- Expose no paid model selection in the user interface.
+- Test cost-guard behavior with mocked provider prices: zero accepted; positive/unknown rejected.
+
+## Hosting and storage
 
 - Frontend: React + TypeScript + Vite on GitHub Pages.
-- API: FastAPI on Render.
-- Worker: separate Render background worker for long-running jobs.
-- Queue/status: short-lived queue and TTL-backed state; no permanent project database.
-- LLM/video/TTS: provider-agnostic adapters.
-- Assembly: FFmpeg/ffprobe.
-- Temporary media: worker-local files by default; temporary object storage only if needed for reliable download.
-- Neon PostgreSQL: provisioned earlier, but not required by the no-persistence MVP. Do not use it for user media, prompts or history.
+- API: existing FastAPI Render free web service, subject to sleep/resource limits.
+- Long-running worker/queue: do not assume Render worker or queue infrastructure is free. Build a prototype within verified free limits; revisit only if a free execution path is available.
+- FFmpeg: use only where CPU/time limits are sufficient.
+- No permanent database or media storage; Neon is provisioned but unused.
+- Temporary local files or temporary transfer only, followed by deterministic deletion.
 
 ## Phases
 
 - **Phase 0 — Product definition:** completed.
 - **Phase 1 — Cloud foundation:** completed (frontend Pages and Render API health verified).
-- **Phase 2 — Ephemeral job system:** queue, status token, upload validation, worker, TTL and cleanup.
-- **Phase 3 — LLM planning:** prompt normalization, script, storyboard and scene prompts.
-- **Phase 4 — Video model integration:** real video API, provider comparison and quality tests.
-- **Phase 5 — Final video delivery:** FFmpeg, download endpoint, deletion and recovery tests.
-- **Phase 6 — Launch readiness:** spend limits, rate limiting, abuse prevention, privacy disclosures and monitoring.
+- **Phase 2 — Ephemeral job system:** transient job token/status, quota guard, temporary files, TTL and cleanup.
+- **Phase 3 — Free LLM planning:** prompt normalization, script, storyboard and scene prompts.
+- **Phase 4 — Free video provider:** validate free API access, integrate provider adapter and quality tests.
+- **Phase 5 — Final delivery:** FFmpeg 30-second MP4, expiring download and deletion tests.
+- **Phase 6 — Launch readiness:** rate limiting, abuse prevention, privacy disclosures, quota monitoring and operational hardening.
 
 A phase is complete only after implementation, tests, documentation and verification. Keep Narova separate from the offline long-video clipping project and Nova Market.
