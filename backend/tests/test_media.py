@@ -171,3 +171,26 @@ def test_assembly_rejects_output_outside_workspace(tmp_path: Path) -> None:
     clips = [make_clip(workspace)]
     with pytest.raises(MediaToolError, match="Output must be"):
         media.assemble_video(clips, tmp_path / "final.mp4", workspace)
+
+
+def test_assembly_never_overwrites_an_input_clip(tmp_path: Path) -> None:
+    workspace = tmp_path / "job"
+    workspace.mkdir()
+    clip = make_clip(workspace, "final.mp4")
+    with pytest.raises(MediaToolError, match="must not overwrite"):
+        media.assemble_video([clip], clip, workspace)
+
+
+def test_probe_media_rejects_non_finite_duration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clip = make_clip(tmp_path)
+    completed = subprocess.CompletedProcess(
+        args=["ffprobe"],
+        returncode=0,
+        stdout=json.dumps({"format": {"duration": "NaN"}, "streams": [{"codec_type": "video"}]}),
+        stderr="",
+    )
+    monkeypatch.setattr(media, "_run", lambda command, timeout: completed)
+    with pytest.raises(MediaToolError, match="invalid media"):
+        media.probe_media(clip)
