@@ -14,7 +14,7 @@ from typing import Literal
 
 JobStatus = Literal["queued", "processing", "completed", "failed", "cancelled"]
 TERMINAL_STATUSES = {"completed", "failed", "cancelled"}
-DEFAULT_JOB_TTL_SECONDS = 20 * 60
+DEFAULT_JOB_TTL_SECONDS = 30 * 60
 MAX_PROMPT_LENGTH = 4000
 
 
