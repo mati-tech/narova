@@ -12,7 +12,7 @@
 - [x] Add job create/status/cancel API contract and safe public response schemas.
 - [x] Make job creation fail closed with HTTP 503 until a real executor is ready; no fake queued jobs or provider calls.
 - [x] Add secure temporary workspace foundation with path validation, symlink checks, size accounting and deterministic cleanup tests.
-- [x] Verify latest job API CI: Ruff and pytest passed (35 tests).
+- [x] Verify backend CI: Ruff and pytest passed (46 tests), including workspace safety tests.
 - [ ] Implement a bounded background execution path compatible with free hosting limits and process restarts.
 - [ ] Wire workspace cleanup into every execution exit path and verify orphan cleanup after process restarts.
 - [ ] Verify exact Agnes Flash model pricing, entitlement and remaining quota in the account console without submitting a generation request.
