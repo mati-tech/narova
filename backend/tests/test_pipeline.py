@@ -1,9 +1,16 @@
 import asyncio
+from pathlib import Path
 
 import pytest
 
-from app.pipeline import VideoPipelineError, generate_storyboard_clips
+from app import pipeline as pipeline_module
+from app.pipeline import (
+    VideoPipelineError,
+    generate_storyboard_clips,
+    generate_video_file,
+)
 from app.providers.agnes_video import ProviderDisabledError, VideoTask
+from app.workspaces import TemporaryWorkspace
 
 
 class FakeProvider:
@@ -96,9 +103,6 @@ def test_pipeline_rejects_incomplete_provider_result() -> None:
 def test_generate_video_file_downloads_and_assembles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import app.pipeline as pipeline_module
-    from app.workspaces import TemporaryWorkspace
-
     provider = FakeProvider()
     workspace = TemporaryWorkspace(root=tmp_path)
     downloaded: list[str] = []
@@ -122,7 +126,7 @@ def test_generate_video_file_downloads_and_assembles(
     monkeypatch.setattr(pipeline_module, "download_video_clip", fake_download)
     monkeypatch.setattr(pipeline_module, "assemble_video", fake_assemble)
     result = asyncio.run(
-        pipeline_module.generate_video_file(
+        generate_video_file(
             "A cinematic train journey",
             provider=provider,
             workspace=workspace,
@@ -139,9 +143,6 @@ def test_generate_video_file_downloads_and_assembles(
 def test_generate_video_file_cleans_workspace_after_download_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import app.pipeline as pipeline_module
-    from app.workspaces import TemporaryWorkspace
-
     workspace = TemporaryWorkspace(root=tmp_path)
 
     async def failed_download(url: str, destination: Path, workspace_path: Path) -> Path:
