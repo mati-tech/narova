@@ -13,7 +13,7 @@ import httpx
 
 from app.media import MediaToolError, probe_media
 
-MAX_CLIP_DOWNLOAD_BYTES = 80 * 1024 * 1024
+MAX_CLIP_DOWNLOAD_BYTES = 60 * 1024 * 1024
 DOWNLOAD_TIMEOUT_SECONDS = 90
 ALLOWED_CONTENT_TYPES = {
     "video/mp4",
@@ -91,6 +91,7 @@ async def download_video_clip(
     hostname = _validate_url(url)
     await asyncio.to_thread(_validate_public_host, hostname, resolver)
 
+    created = False
     try:
         async with httpx.AsyncClient(
             timeout=DOWNLOAD_TIMEOUT_SECONDS,
@@ -114,6 +115,7 @@ async def download_video_clip(
 
                 downloaded = 0
                 with destination.open("xb") as file:
+                    created = True
                     async for chunk in response.aiter_bytes(64 * 1024):
                         downloaded += len(chunk)
                         if downloaded > max_bytes:
@@ -122,10 +124,12 @@ async def download_video_clip(
                             )
                         file.write(chunk)
     except MediaDownloadError:
-        destination.unlink(missing_ok=True)
+        if created:
+            destination.unlink(missing_ok=True)
         raise
     except (httpx.HTTPError, OSError) as exc:
-        destination.unlink(missing_ok=True)
+        if created:
+            destination.unlink(missing_ok=True)
         raise MediaDownloadError("Provider clip download failed.") from exc
 
     if downloaded == 0:
