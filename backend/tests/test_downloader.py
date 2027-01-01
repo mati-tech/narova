@@ -1,4 +1,4 @@
-import ipaddress
+import asyncio
 from pathlib import Path
 
 import httpx
@@ -44,8 +44,7 @@ def make_transport(
     )
 
 
-@pytest.mark.asyncio
-async def test_downloads_and_validates_video_clip(
+def test_downloads_and_validates_video_clip(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     workspace = tmp_path / "job"
@@ -56,23 +55,22 @@ async def test_downloads_and_validates_video_clip(
         "probe_media",
         lambda path: MediaInfo(10, True, True),
     )
-    result = await download_video_clip(
+    result = asyncio.run(download_video_clip(
         "https://cdn.example/video.mp4",
         destination,
         workspace,
         transport=make_transport(),
         resolver=public_resolver,
-    )
+    ))
     assert result == destination
     assert destination.read_bytes() == b"video"
 
 
-@pytest.mark.asyncio
-async def test_rejects_private_or_loopback_host(tmp_path: Path) -> None:
+def test_rejects_private_or_loopback_host(tmp_path: Path) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     with pytest.raises(MediaDownloadError, match="Private or reserved"):
-        await download_video_clip(
+        asyncio.run(download_video_clip(
             "https://internal.example/video.mp4",
             workspace / "clip.mp4",
             workspace,
@@ -95,79 +93,74 @@ async def test_rejects_unsafe_urls(tmp_path: Path, url: str) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     with pytest.raises(MediaDownloadError):
-        await download_video_clip(
+        asyncio.run(download_video_clip(
             url,
             workspace / "clip.mp4",
             workspace,
             transport=make_transport(),
             resolver=public_resolver,
-        )
+        ))
 
 
-@pytest.mark.asyncio
-async def test_rejects_oversized_content_length(tmp_path: Path) -> None:
+def test_rejects_oversized_content_length(tmp_path: Path) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     with pytest.raises(MediaDownloadError, match="size limit"):
-        await download_video_clip(
+        asyncio.run(download_video_clip(
             "https://cdn.example/video.mp4",
             workspace / "clip.mp4",
             workspace,
             max_bytes=4,
             transport=make_transport(headers={"content-length": "5"}),
             resolver=public_resolver,
-        )
+        ))
     assert not (workspace / "clip.mp4").exists()
 
 
-@pytest.mark.asyncio
-async def test_rejects_stream_larger_than_limit(tmp_path: Path) -> None:
+def test_rejects_stream_larger_than_limit(tmp_path: Path) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     with pytest.raises(MediaDownloadError, match="size limit"):
-        await download_video_clip(
+        asyncio.run(download_video_clip(
             "https://cdn.example/video.mp4",
             workspace / "clip.mp4",
             workspace,
             max_bytes=4,
             transport=make_transport(content=b"12345"),
             resolver=public_resolver,
-        )
+        ))
     assert not (workspace / "clip.mp4").exists()
 
 
-@pytest.mark.asyncio
-async def test_rejects_non_video_content_type(tmp_path: Path) -> None:
+def test_rejects_non_video_content_type(tmp_path: Path) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     with pytest.raises(MediaDownloadError, match="media type"):
-        await download_video_clip(
+        asyncio.run(download_video_clip(
             "https://cdn.example/video.mp4",
             workspace / "clip.mp4",
             workspace,
             transport=make_transport(content_type="text/html"),
             resolver=public_resolver,
-        )
+        ))
     assert not (workspace / "clip.mp4").exists()
 
 
-@pytest.mark.asyncio
-async def test_rejects_redirects(tmp_path: Path) -> None:
+def test_rejects_redirects(tmp_path: Path) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     with pytest.raises(MediaDownloadError):
-        await download_video_clip(
+        asyncio.run(download_video_clip(
             "https://cdn.example/video.mp4",
             workspace / "clip.mp4",
             workspace,
             transport=make_transport(status=302, headers={"location": "https://other.example/file.mp4"}),
             resolver=public_resolver,
-        )
+        ))
     assert not (workspace / "clip.mp4").exists()
 
 
-@pytest.mark.asyncio
-async def test_rejects_invalid_media_after_download(
+def test_rejects_invalid_media_after_download(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     workspace = tmp_path / "job"
@@ -178,11 +171,30 @@ async def test_rejects_invalid_media_after_download(
         lambda path: MediaInfo(10, False, False),
     )
     with pytest.raises(MediaDownloadError, match="not valid video"):
-        await download_video_clip(
+        asyncio.run(download_video_clip(
             "https://cdn.example/video.mp4",
             workspace / "clip.mp4",
             workspace,
             transport=make_transport(),
             resolver=public_resolver,
-        )
+        ))
     assert not (workspace / "clip.mp4").exists()
+
+
+
+def test_existing_destination_is_never_deleted(tmp_path: Path) -> None:
+    workspace = tmp_path / "job"
+    workspace.mkdir()
+    destination = workspace / "clip.mp4"
+    destination.write_bytes(b"keep-me")
+    with pytest.raises(MediaDownloadError):
+        asyncio.run(
+            download_video_clip(
+                "https://cdn.example/video.mp4",
+                destination,
+                workspace,
+                transport=make_transport(),
+                resolver=public_resolver,
+            )
+        )
+    assert destination.read_bytes() == b"keep-me"
