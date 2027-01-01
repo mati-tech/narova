@@ -27,6 +27,11 @@ class TemporaryWorkspace:
         job_id: str | None = None,
     ) -> None:
         base = Path(root) if root is not None else Path(tempfile.gettempdir())
+        if base.is_symlink():
+            raise ValueError("Workspace base must not be a symbolic link.")
+        base.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if base.is_symlink() or not base.is_dir():
+            raise ValueError("Workspace base must be a real directory.")
         self.root = base / "narova"
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         if self.root.is_symlink() or not self.root.is_dir():
