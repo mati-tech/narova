@@ -52,12 +52,12 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Job creation returns HTTP 503 while the verified-free provider gate is off; it creates no job and makes no provider request. Once the exact Agnes Flash $0 entitlement is confirmed, the API can accept real jobs without another architecture change.
 - Automated tests cover provider gates, clip durations, storyboard planning, sequential generation, secure downloads, ephemeral job lifecycle, artifact delivery and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
-The job store, executor queue and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The full generation, download and cleanup pipeline is wired; job creation is disabled while the provider key and exact $0 account eligibility are unresolved. The latest Render deployment is live, and the post-deploy smoke check confirms both provider and generation gates are false.
+The job store, executor queue and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The full generation, download and cleanup pipeline is wired; job creation remains disabled until the new Agnes key is authenticated and exact $0 account eligibility is confirmed. The user reports adding a new key in Render; Render confirms the variable exists and the environment update deployment is live. Secret values are not exposed by Render's audit interface. No provider generation request has been sent with the new key.
 
 ## Provider plan and billing safety
 
 - **Video candidate:** `agnes-video-2.5-flash`, 720P, 4–12 seconds per clip. The public Agnes model reference describes a limited-time $0/second promotion, but that is not proof of the active API key's entitlement or a guaranteed free quota.
-- **Safety gate:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. The limited-time $0 promotion is described for default-user trial access; account-plan eligibility matters. Do not enable generation until the account console confirms that this exact model and key are on the $0 default-user offer and not on an Agent Plan or another billable credit path. The previous HTTP 401 is an authentication failure (invalid/deleted/malformed key); Agnes documents HTTP 402 for insufficient balance or quota.
+- **Safety gate:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. The user reports replacing the key in Render and the variable is present; the secret cannot be inspected, and Agnes authentication is not yet verified. No safe auth-only endpoint is documented, so do not test the key by submitting a generation request until the account console confirms this exact model/key is eligible for the $0 default-user offer and not an Agent Plan or other billable credit path. Agnes documents HTTP 401 for invalid/deleted/malformed keys and HTTP 402 for insufficient balance or quota.
 - **Paid model excluded:** Agnes Video 2.5 standard has an official published 720P list price of $0.025/second.
 - **Storyboard:** generated locally by deterministic rules; no LLM API key or text-model spend is needed for the initial product.
 - **Assembly:** FFmpeg/ffprobe for joining clips, audio and captions into a 30-second MP4.
@@ -74,7 +74,7 @@ A 30-second result requires multiple clips because Flash accepts at most 12 seco
 - `GET /jobs/{job_id}/download`: streams the completed MP4 and deletes its workspace after delivery.
 - `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
 
-The execution path is implemented, but real generation is intentionally locked until the provider account is verified as $0 and the API key authenticates. One real integration request was submitted; Agnes returned HTTP 401 before creating a provider task. The workflow now requires an explicit manual confirmation input before any future live video test.
+The execution path is implemented, but real generation is intentionally locked until the provider account is verified as $0 and the new API key authenticates. The earlier key received HTTP 401. The replacement key is configured in Render, but has not been tested; Agnes documentation does not identify an auth-only endpoint. The workflow requires explicit manual confirmation before any future live video test.
 
 ## Architecture and hosting
 
