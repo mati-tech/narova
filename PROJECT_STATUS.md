@@ -27,6 +27,7 @@
 - [x] Added public job status serialization that omits the private prompt.
 - [x] Added FastAPI job API contract: prompt validation, status lookup, cancellation, structured 404/409 responses and safe response schema.
 - [x] Job creation fails closed with HTTP 503 while the executor is unavailable; no fake queued jobs or provider requests are created.
+- [x] Added secure per-job temporary workspace: restrictive permissions, path traversal protection, symlink checks, size accounting and idempotent cleanup.
 - [ ] Verify CI for the latest job API commits.
 
 ## Provider verification — BLOCKED
@@ -72,6 +73,7 @@ References:
 
 - [ ] Verify CI for latest job API commits and fix any failures.
 - [ ] Design and implement bounded execution compatible with Render free web-service limits; concurrency cap, hard timeouts, cancellation and restart behavior.
+- [ ] Integrate the workspace manager into the executor's finally/timeout/cancellation cleanup paths.
 - [ ] Verify Agnes Flash $0 entitlement and quota in the account console without submitting a generation request.
 - [ ] Add/verify a free LLM storyboard adapter only after account-level pricing is confirmed.
 - [ ] Implement quota-safe multi-clip generation, only after video billing is verified.
