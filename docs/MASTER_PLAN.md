@@ -20,6 +20,7 @@ Narova turns a user's idea into a real AI-generated 30-second video. The user su
 The free model may not match the quality of paid premium services. If free quota is unavailable, Narova must wait/fail gracefully rather than charge.
 
 ## Non-negotiable requirements
+
 - Prompt → generate → download → delete.
 - No permanent accounts, project history, media library or saved prompts in the MVP.
 - No permanent storage of uploads, scripts, images, audio or generated videos.
@@ -30,19 +31,21 @@ The free model may not match the quality of paid premium services. If free quota
 - External AI provider data retention must be reviewed and disclosed.
 
 ## Delivery snapshot
+
 - [x] Phase 0: product direction, architecture and documentation.
 - [x] Phase 1 foundation: frontend/backend skeleton, CI and initial tests.
 - [x] GitHub Pages frontend deployment verified.
-- [x] Render API deployment and `/health` verification.
-- [x] User confirmed no permanent storage/library/history.
-- [x] User selected 30 seconds, maximum available free quality and $0 generation budget.
-- [ ] Phase 2: temporary job lifecycle, quota guard, progress and cleanup.
+- [x] Render API deployment verified live; `/health` returns HTTP 200 in Render logs.
+- [x] Agnes Flash adapter scaffolded and unit-tested.
+- [x] Agnes generation gate explicitly disabled pending account-level zero-cost verification.
+- [ ] Phase 2: ephemeral job lifecycle, quota guard, progress and cleanup.
 - [ ] Phase 3: free LLM prompt-to-script/storyboard adapter.
-- [ ] Phase 4: verify and integrate a genuinely free video-generation API.
+- [ ] Phase 4: verify and enable a genuinely free video-generation API.
 - [ ] Phase 5: FFmpeg 30-second composition, download and deletion verification.
 - [ ] Phase 6: cost safeguards, abuse protection and production hardening.
 
 ## MVP workflow
+
 1. User enters a text prompt.
 2. API validates request and checks the free-provider allowlist/quota.
 3. Free LLM creates a structured 30-second scene plan.
@@ -54,28 +57,40 @@ The free model may not match the quality of paid premium services. If free quota
 
 ## Provider strategy
 
-### First video candidate: Agnes AI `agnes-video-v2.0`
-- Official model catalog lists this model at `POST /v1/videos`, with asynchronous polling by `video_id`.
-- The published Free/default access table lists 1 actual video request per minute.
-- The published 500 video seconds/day quota belongs to Starter/Plus/Pro subscription tiers; do not assume it applies to Free/default.
-- Verify free account eligibility, quota and billing/points behavior in the actual account before enabling the adapter.
-- Run a short test and verify no paid balance/credits are consumed.
-- Agnes Video 2.5 is excluded because its official API documentation lists paid per-second pricing.
-- A third-party repository claiming unlimited free use is not proof of unlimited or permanent official API entitlement.
+### Video candidate: Agnes AI Video 2.5 Flash
+
+- Candidate model ID: `agnes-video-2.5-flash`.
+- The public Agnes model reference describes Flash as a 720P video model with a limited-time $0/second promotion.
+- This promotion is not a guaranteed account entitlement or a permanent free quota. Public free/default video RPM is described as dynamically determined.
+- The standard `agnes-video-2.5` model is explicitly priced at $0.025/second for 720P and is forbidden for Narova's $0 budget.
+- Runtime gate `AGNES_FREE_ACCESS_CONFIRMED` remains false until the account console verifies this exact API key/model has zero charge and no paid-credit path.
+- Do not run generation tests while the entitlement is unverified.
+- Flash accepts 4–12 second clips; a 30-second final requires at least three calls, for example 12 + 12 + 6 seconds.
+- Keep the adapter provider-agnostic and fail closed on unknown model, price, host or quota state.
+
+References:
+- [Agnes Video 2.5 official API/billing page](https://agnes-ai.com/en/docs/agnes-video-25)
+- [Agnes public model reference](https://github.com/AgnesAI-Labs/skills/blob/main/agnes-ai-models/references/model_catalog.md)
+- [Agnes plan/quota rules](https://agnes-ai.com/zh-Hans/docs/tokenplan)
 
 ### LLM candidate
-Use Agnes `agnes-2.0-flash` or another verified free text-model tier for prompt expansion, scripts and scene planning. Keep this adapter independent from video generation.
+
+Use a free text model for prompt expansion, scripts and scene planning only after the active account confirms zero-cost entitlement and quota. Keep this adapter independent from video generation. A public free API label alone is not proof that all calls are free.
 
 ### Optional image model
-Agnes `agnes-image-2.1-flash` can be tested only if free access is confirmed and reference images materially improve continuity.
+
+Use an image model only if free access is confirmed and reference images materially improve continuity. Otherwise omit image generation to preserve the zero-cost ceiling.
 
 ### Google Flow — manual quality benchmark
-Google Flow gives non-subscribers daily consumer credits, but it is not a backend API entitlement. Use it for manual comparison only; do not automate the UI.
 
-### Wan open-weight models
-Weights can be free, but inference needs GPU compute. Only use a genuinely free hosted GPU runtime with appropriate usage rights. No paid GPU, Render GPU or assumed-free notebook.
+Google Flow's consumer interface may offer free credits, but that is not a backend API entitlement. Use it for manual quality comparison only; do not automate the UI.
+
+### Open-weight models
+
+Weights can be free, but inference still requires GPU compute. Only use a genuinely free hosted GPU runtime with appropriate usage rights. No paid GPU, Render GPU or assumed-free notebook.
 
 ## Quality and composition plan
+
 - Aim for a coherent 30-second story assembled from multiple short generated shots.
 - Use consistent subject descriptions, style, lighting and camera language in scene prompts.
 - Generate at the highest resolution supported by the verified free entitlement.
@@ -85,6 +100,7 @@ Weights can be free, but inference needs GPU compute. Only use a genuinely free 
 - Never disguise still-image pans/slideshows as real text-to-video output.
 
 ## Zero-cost controls
+
 - Hard ceiling: $0.00.
 - Allowlist only verified free provider/model/route combinations.
 - Reject unknown or paid model IDs and any request with non-zero or uncertain price.
@@ -96,19 +112,21 @@ Weights can be free, but inference needs GPU compute. Only use a genuinely free 
 - Test cost-guard behavior: zero accepted; positive/unknown rejected.
 
 ## Hosting and storage
+
 - Frontend: React + TypeScript + Vite on GitHub Pages.
 - API: existing FastAPI Render free web service, subject to sleep/resource limits.
 - Long-running worker/queue: do not assume Render worker or queue infrastructure is free. Build within verified free limits; revisit only if a free execution path is available.
 - FFmpeg: use only where CPU/time limits are sufficient.
-- No permanent database or media storage; Neon is provisioned but unused.
+- No persistent database or media bucket; Neon is provisioned but unused.
 - Temporary files only, followed by deterministic deletion.
 
 ## Phases
+
 - **Phase 0 — Product definition:** completed.
 - **Phase 1 — Cloud foundation:** completed (frontend Pages and Render API health verified).
-- **Phase 2 — Ephemeral job system:** transient job token/status, quota guard, temporary files, TTL and cleanup.
+- **Phase 2 — Provider safety and ephemeral job system:** provider gate verified; transient job token/status, quota guard, temporary files, TTL and cleanup remain.
 - **Phase 3 — Free LLM planning:** prompt normalization, script, storyboard and scene prompts.
-- **Phase 4 — Free video provider:** validate free API access, integrate provider adapter and quality tests.
+- **Phase 4 — Free video provider:** validate account-level zero-cost access, then integrate/enable provider and quality tests.
 - **Phase 5 — Final delivery:** FFmpeg 30-second MP4, expiring download and deletion tests.
 - **Phase 6 — Launch readiness:** rate limiting, abuse prevention, privacy disclosures, quota monitoring and operational hardening.
 
