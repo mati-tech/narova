@@ -89,7 +89,6 @@ def test_readiness_reports_generation_is_not_ready() -> None:
     assert isinstance(response.json()["media_tools"]["ffprobe"], bool)
 
 
-
 def test_completed_job_exposes_temporary_download_url(tmp_path: Path) -> None:
     store = EphemeralJobStore()
     job = store.create("private prompt")
@@ -114,7 +113,7 @@ def test_completed_job_exposes_temporary_download_url(tmp_path: Path) -> None:
         main.job_store = original_store
 
 
-def test_download_returns_mp4_and_cleans_workspace(tmp_path) -> None:
+def test_download_returns_mp4_and_cleans_workspace(tmp_path: Path) -> None:
     store = EphemeralJobStore()
     job = store.create("private prompt")
     store.update(job.job_id, status="processing", progress=90)
