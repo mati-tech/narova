@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 2 — Provider safety and ephemeral generation workflow  
-**Overall status:** Frontend and Render API deployed. Agnes video generation remains locked OFF pending account-level zero-cost verification.
+**Current phase:** Phase 2 — Safe job API and provider verification  
+**Overall status:** Frontend and Render API deployed. Job API contract is in place but job creation remains disabled. Agnes video generation is locked OFF pending account-level zero-cost verification.
 
 ## Locked target
 
@@ -19,13 +19,15 @@
 - [x] Agnes Video 2.5 Flash adapter scaffold and API payload/polling path implemented.
 - [x] Paid Agnes Video 2.5 model rejected by the adapter allowlist.
 - [x] Provider disabled by default; explicit free-access gate required.
-- [x] Render API deployment verified live with successful health checks.
+- [x] Render API deployment previously verified live with successful health checks; recheck after latest API commits.
 - [x] Agnes free-access confirmation flag set to **false** until account-level zero-price entitlement is verified.
 - [x] Provider tests cover model gates and 4–12 second clip duration constraints.
 - [x] Added a process-local, thread-safe ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
 - [x] Added deterministic tests for job expiry, cleanup, invalid transitions and prompt removal.
-- [x] Added a public job-status serializer that omits the private prompt; regression test passes.
-- [x] Latest backend CI run passed: Ruff and pytest.
+- [x] Added public job status serialization that omits the private prompt.
+- [x] Added FastAPI job API contract: prompt validation, status lookup, cancellation, structured 404/409 responses and safe response schema.
+- [x] Job creation fails closed with HTTP 503 while the executor is unavailable; no fake queued jobs or provider requests are created.
+- [ ] Verify CI for the latest job API commits.
 
 ## Provider verification — BLOCKED
 
@@ -49,14 +51,16 @@ References:
 - No paid fallback; no automatic retry after an ambiguous submission.
 - Adapter is present but generation is disabled by the runtime safety gate.
 
-## Ephemeral job store
+## Job API and lifecycle
 
+- `POST /jobs` validates the request but currently returns HTTP 503 `generation_pipeline_unavailable`.
+- No job is stored and no provider call is made when the executor is unavailable.
+- `GET /jobs/{job_id}` returns only status metadata; prompt text is never serialized.
+- `DELETE /jobs/{job_id}` cancels active in-memory jobs and clears the prompt.
+- Unknown jobs return 404; terminal jobs cannot be cancelled again (409).
 - Process-local memory only; no database or permanent job history.
 - 20-minute default TTL; expired jobs are removed on lookup or explicit cleanup.
-- Prompt is held only while a job is active and cleared on completion, failure or cancellation.
-- Only lifecycle metadata is intended for public status responses; prompt must never be returned or logged.
-- This is the storage foundation, not yet an end-to-end job API or generation worker.
-- Latest source commit: `45e1991` (job store import fix); latest CI run passed.
+- Process-local state is lost on Render restart. A production executor must account for restarts and must not imply durable jobs.
 
 ## Live services
 
@@ -66,13 +70,13 @@ References:
 
 ## Remaining — priority order
 
-- [ ] Add job create/status/cancel API routes and safe public response schemas.
-- [ ] Add a bounded background execution path compatible with free hosting limits; account for Render restarts and single-process in-memory state.
+- [ ] Verify CI for latest job API commits and fix any failures.
+- [ ] Design and implement bounded execution compatible with Render free web-service limits; concurrency cap, hard timeouts, cancellation and restart behavior.
 - [ ] Verify Agnes Flash $0 entitlement and quota in the account console without submitting a generation request.
 - [ ] Add/verify a free LLM storyboard adapter only after account-level pricing is confirmed.
 - [ ] Implement quota-safe multi-clip generation, only after video billing is verified.
 - [ ] Add FFmpeg assembly and expiring MP4 delivery.
-- [ ] Connect the frontend prompt form to the job API.
+- [ ] Connect the frontend prompt form to the job API only when creation can execute real work.
 - [ ] Verify cleanup on success, failure, timeout, cancellation and restart.
 - [ ] Run a short video test only after the $0 account entitlement is explicitly confirmed.
 
