@@ -91,3 +91,69 @@ def test_pipeline_rejects_incomplete_provider_result() -> None:
                 "A cinematic scene", provider=IncompleteProvider()
             )
         )
+
+
+def test_generate_video_file_downloads_and_assembles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.pipeline as pipeline_module
+    from app.workspaces import TemporaryWorkspace
+
+    provider = FakeProvider()
+    workspace = TemporaryWorkspace(root=tmp_path)
+    downloaded: list[str] = []
+    assembled: list[str] = []
+
+    async def fake_download(url: str, destination: Path, workspace_path: Path) -> Path:
+        downloaded.append(url)
+        destination.write_bytes(b"clip")
+        return destination
+
+    def fake_assemble(
+        clips: list[Path],
+        output: Path,
+        workspace_path: Path,
+        aspect_ratio: str,
+    ) -> Path:
+        assembled.append(aspect_ratio)
+        output.write_bytes(b"final-video")
+        return output
+
+    monkeypatch.setattr(pipeline_module, "download_video_clip", fake_download)
+    monkeypatch.setattr(pipeline_module, "assemble_video", fake_assemble)
+    result = asyncio.run(
+        pipeline_module.generate_video_file(
+            "A cinematic train journey",
+            provider=provider,
+            workspace=workspace,
+            aspect_ratio="9:16",
+        )
+    )
+    assert result.output_path.read_bytes() == b"final-video"
+    assert len(downloaded) == 3
+    assert assembled == ["9:16"]
+    assert workspace.path.exists()
+    workspace.cleanup()
+
+
+def test_generate_video_file_cleans_workspace_after_download_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import app.pipeline as pipeline_module
+    from app.workspaces import TemporaryWorkspace
+
+    workspace = TemporaryWorkspace(root=tmp_path)
+
+    async def failed_download(url: str, destination: Path, workspace_path: Path) -> Path:
+        raise RuntimeError("download failed")
+
+    monkeypatch.setattr(pipeline_module, "download_video_clip", failed_download)
+    with pytest.raises(RuntimeError, match="download failed"):
+        asyncio.run(
+            pipeline_module.generate_video_file(
+                "A cinematic train journey",
+                provider=FakeProvider(),
+                workspace=workspace,
+            )
+        )
+    assert not workspace.path.exists()
