@@ -26,8 +26,9 @@ flowchart TD
 ## Components
 
 - **Browser:** prompt input, progress and final download. It never receives provider API keys.
-- **API:** validates requests, checks zero-cost eligibility, coordinates generation and exposes status/download access.
-- **Job state:** minimum transient status/progress only, with TTL; no durable user/project records.
+- **API:** validates requests, checks zero-cost eligibility and media-tool availability, enqueues bounded jobs, and exposes status/cancel/download endpoints.
+- **Job state:** minimum transient status/progress only, with a 30-minute TTL; no durable user/project records.
+- **Executor:** one active job and one queued job per Render process; 25-minute hard execution timeout, progress updates, cancellation and sanitized failures. No durable queue or paid worker is used.
 - **Storyboard planner:** deterministic local planner creates three 10-second scenes and continuity instructions without calling an LLM or consuming API credits.
 - **Video adapter:** creates and polls real moving scenes using only a video model/API confirmed to be free for the configured account. Polling has a bounded timeout/backoff; ambiguous create submissions are never retried.
 - **FFmpeg:** implemented assembly module joins 1–10 clips into a 30-second H.264 MP4 in landscape (1280×720), portrait (720×1280) or square (720×720); preserves audio only when all clips expose audio. Enforces per-job workspace paths, 200 MB total input, 250 MB output, 180-second assembly timeout and ffprobe validation. Captions and soundtrack generation remain future work.
@@ -41,11 +42,11 @@ flowchart TD
 - `GET /health`: API process health only.
 - `GET /ready`: reports API and generation readiness separately.
 - `GET /providers/status`: reports the Agnes allowlist and explicit free-access gate.
-- `POST /jobs`: validates a prompt but returns 503 `generation_pipeline_unavailable` until the complete executor and cleanup path are ready. It must not create an orphaned queued job or call a provider.
+- `POST /jobs`: validates prompt/aspect ratio and returns 503 while the verified-$0 provider gate is closed. When enabled, it creates a short-lived job and queues it in the bounded executor.
 - `GET /jobs/{job_id}`: returns status metadata only; never returns the prompt. Adds a download URL only when a completed artifact is registered.
 - `GET /jobs/{job_id}/download`: streams a completed MP4 and removes the workspace after response delivery.
-- `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
-- Job metadata is process-local, expires after 20 minutes by default and is lost on Render restart. This is a prototype lifecycle store, not durable queue infrastructure.
+- `DELETE /jobs/{job_id}`: cancels active/queued work, waits for local cleanup and clears its prompt.
+- Job metadata is process-local, expires after 30 minutes by default and is lost on Render restart. This is a prototype lifecycle store, not durable queue infrastructure.
 - Temporary workspaces are created under the operating system temp directory with private permissions; path traversal and symlink roots are rejected. The executor must call cleanup in a finally block and enforce an explicit byte ceiling.
 - Completed artifacts remain process-local for five minutes by default. Download, expiry sweep or application shutdown deletes the whole workspace. Startup removes orphaned `job-*` directories left by a previous process. This cleanup assumes the current single-worker Render service; a multi-worker deployment needs coordinated cleanup and shared state.
 - `app.media.assemble_video` runs FFmpeg with argument arrays (never a shell), from the job workspace, uses one encoding thread for the 512 MB free instance, and validates all clips and the resulting MP4 with ffprobe. The caller still owns workspace cleanup. Render's native runtime includes FFmpeg and ffprobe, so the service does not need a separate system-package installation.
