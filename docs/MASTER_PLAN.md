@@ -7,7 +7,8 @@ Narova turns a written idea, story, product brief or script into a video project
 - [x] Phase 0: product direction, architecture and documentation.
 - [x] Phase 1 foundation: frontend/backend skeleton, CI and initial tests.
 - [x] Frontend deployment: GitHub Pages deployment verified on 2027-01-01.
-- [ ] Phase 2: Supabase authentication, database migrations and project CRUD.
+- [x] Platform decision: Render for API/worker and Neon for PostgreSQL.
+- [ ] Phase 2: Neon database connection, schema migrations, authentication and project CRUD.
 - [ ] Render API deployment and health verification remain outstanding.
 
 ## MVP (P0)
@@ -30,11 +31,12 @@ P2: quotas, subscriptions after costs are measured, teams, templates, asset libr
 ## Architecture
 - Frontend: React + TypeScript + Vite, static deployment on GitHub Pages.
 - Backend: Python + FastAPI on Render.
-- Database: Supabase PostgreSQL, accessed through SQLAlchemy 2 and Alembic migrations.
-- Authentication: Supabase Auth; backend validates user JWTs.
-- Media: Supabase Storage behind a storage abstraction; use short-lived signed URLs.
+- Database: Neon PostgreSQL, accessed through SQLAlchemy 2 and Alembic migrations.
+- Database connections: pooled URL for runtime queries; direct/unpooled URL for migrations.
+- Authentication: implement and validate identity/session tokens server-side; finalize the concrete auth approach in Phase 2.
+- Media: object storage provider to be selected behind a storage abstraction; use short-lived signed URLs.
 - Rendering: FFmpeg/ffprobe.
-- Long-running work: separate background worker, never render inside ordinary API request handlers.
+- Long-running work: separate Render background worker, never render inside ordinary API request handlers.
 - AI: provider-agnostic adapters for LLM, image, TTS and optional video provider.
 - GPU-heavy inference: dedicated GPU provider/service, not a standard Render web service.
 
@@ -42,14 +44,14 @@ P2: quotas, subscriptions after costs are measured, teams, templates, asset libr
 Prompt submission creates project/job records. Worker generates script and storyboard. User reviews and approves. Worker creates visual/audio assets, assembles video, uploads output and updates status. Jobs must be resumable or fail with actionable errors; use bounded retries, timeouts and idempotency.
 
 ## Initial data model
-- profiles: Supabase Auth user ID and preferences.
+- users/profiles: application identity and preferences.
 - projects: owner, title, prompt, status, aspect ratio, language, timestamps.
 - scenes: project, sequence, narration, visual prompt, duration, status.
 - assets: owner/project/scene, kind, storage key, MIME type, size and metadata.
 - jobs: project, type, status, progress, safe error summary and timestamps.
 - generations: job, provider/model, metadata and usage/cost fields when available.
 
-Use UUIDs, foreign keys, indexes and RLS. Never expose service-role credentials in browser code.
+Use UUIDs, foreign keys, indexes and database-enforced ownership constraints where appropriate. The API must authorize every resource operation; never trust a client-supplied owner ID.
 
 ## Security and privacy
 Keep secrets server-side. Enforce ownership for projects, jobs and assets. Validate uploads, sanitize filenames, use signed URLs, rate-limit expensive endpoints, redact secrets from logs, disclose third-party data transfers and provide deletion workflows. Respect copyright, consent, likeness and provider terms.
@@ -60,7 +62,7 @@ Start with deterministic mock providers and a low-cost still-image + motion + na
 ## Phases
 - Phase 0: foundation, product decisions and documentation.
 - Phase 1: runnable frontend/backend skeleton, CI and tests. Frontend Pages deployment is verified; API deployment remains pending.
-- Phase 2: Supabase Auth, database migrations and project CRUD.
+- Phase 2: Neon PostgreSQL connection, migrations, authentication and project CRUD.
 - Phase 3: LLM script/storyboard generation and editable scenes.
 - Phase 4: image/TTS adapters and asset storage.
 - Phase 5: worker, FFmpeg rendering, captions, preview and download.

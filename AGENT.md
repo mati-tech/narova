@@ -16,9 +16,10 @@ Build Narova as a reliable AI-assisted text-to-video platform. Follow docs/MASTE
 ## Architecture
 - React + TypeScript + Vite frontend on GitHub Pages.
 - Python + FastAPI API on Render.
-- Supabase PostgreSQL, Auth and Storage.
+- Neon PostgreSQL for application data; use pooled connections for normal API traffic and direct connections for schema migrations.
+- Separate Render background worker for long-running generation/rendering jobs.
+- Keep media storage behind an adapter; choose and configure an object-storage provider before implementing uploads.
 - FFmpeg/ffprobe for media.
-- Separate background worker for long-running generation/rendering.
 - Replaceable LLM, image, TTS and optional video provider adapters.
 - Dedicated GPU runtime for GPU-heavy inference; do not assume standard Render services provide GPUs.
 
@@ -26,7 +27,7 @@ Build Narova as a reliable AI-assisted text-to-video platform. Follow docs/MASTE
 Use typed interfaces, explicit errors, Pydantic/Zod validation, database migrations and tests for validation, ownership, job transitions and failure paths. Keep local development reproducible.
 
 ## Security
-Never put service-role keys or provider secrets in frontend code. Enforce ownership and RLS, use signed URLs, validate uploads, rate-limit expensive generation and redact secrets from logs.
+Keep database credentials and provider secrets server-side. Enforce owner-scoped access in the API and database, use short-lived signed asset URLs, validate uploads, rate-limit expensive generation and redact secrets from logs. Never expose database URLs or privileged credentials in frontend code.
 
 ## Commit policy
 Use descriptive conventional commits. A commit should represent a meaningful unit of work, preferably a complete feature slice with tests and docs. Avoid micro-commits for tiny fragments of unfinished features.

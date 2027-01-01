@@ -23,12 +23,13 @@ The prompt form is currently a frontend placeholder. It does not yet create or s
 ## Architecture
 
 - **Frontend:** React + TypeScript + Vite, deployed as a static site on GitHub Pages.
-- **Backend:** Python + FastAPI, intended for deployment on Render.
-- **Database and authentication:** Supabase PostgreSQL and Supabase Auth.
-- **Media storage:** Supabase Storage behind a replaceable storage abstraction.
+- **Backend:** Python + FastAPI, deployed on Render.
+- **Database:** Neon PostgreSQL. Use pooled connections for application traffic and a direct connection for migrations.
+- **Authentication:** to be implemented with server-side identity/session validation; the provider and exact approach will be finalized in Phase 2.
+- **Media storage:** provider to be selected; integrate through a storage abstraction and short-lived signed URLs.
 - **Video processing:** FFmpeg/ffprobe.
 - **AI orchestration:** provider-agnostic services for script generation, scene planning, text-to-speech, image generation and optional video generation.
-- **Long-running jobs:** a separate background worker; video rendering must not run inside ordinary API requests.
+- **Long-running jobs:** a separate Render background worker; video rendering must not run inside ordinary API requests.
 - **GPU inference:** use a dedicated GPU service/provider when required.
 
 ## Project tracking
@@ -53,6 +54,6 @@ The prompt form is currently a frontend placeholder. It does not yet create or s
 
 - **GitHub Pages:** frontend deployment verified successful.
 - **Render:** Blueprint is present; live API deployment is not yet verified.
-- **Supabase:** no dedicated Narova project has been created or configured yet.
+- **Neon:** selected as the database platform; a dedicated Narova project has not yet been created or configured.
 
-No production database, AI provider credentials or Render environment secrets have been configured yet. The frontend is a deployed landing-page foundation, not a functioning video-generation application.
+The frontend is a deployed landing-page foundation, not a functioning video-generation application. No production database, AI provider credentials or Render environment secrets have been configured yet.
