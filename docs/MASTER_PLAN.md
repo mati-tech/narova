@@ -20,7 +20,6 @@ Narova turns a user's idea into a real AI-generated 30-second video. The user su
 The free model may not match the quality of paid premium services. If free quota is unavailable, Narova must wait/fail gracefully rather than charge.
 
 ## Non-negotiable requirements
-
 - Prompt → generate → download → delete.
 - No permanent accounts, project history, media library or saved prompts in the MVP.
 - No permanent storage of uploads, scripts, images, audio or generated videos.
@@ -31,7 +30,6 @@ The free model may not match the quality of paid premium services. If free quota
 - External AI provider data retention must be reviewed and disclosed.
 
 ## Delivery snapshot
-
 - [x] Phase 0: product direction, architecture and documentation.
 - [x] Phase 1 foundation: frontend/backend skeleton, CI and initial tests.
 - [x] GitHub Pages frontend deployment verified.
@@ -45,7 +43,6 @@ The free model may not match the quality of paid premium services. If free quota
 - [ ] Phase 6: cost safeguards, abuse protection and production hardening.
 
 ## MVP workflow
-
 1. User enters a text prompt.
 2. API validates request and checks the free-provider allowlist/quota.
 3. Free LLM creates a structured 30-second scene plan.
@@ -57,60 +54,56 @@ The free model may not match the quality of paid premium services. If free quota
 
 ## Provider strategy
 
-### First video candidate: Agnes AI free/default access
+### First video candidate: Agnes AI `agnes-video-v2.0`
+- Official model catalog lists this model at `POST /v1/videos`, with asynchronous polling by `video_id`.
+- The published Free/default access table lists 1 actual video request per minute.
+- The published 500 video seconds/day quota belongs to Starter/Plus/Pro subscription tiers; do not assume it applies to Free/default.
+- Verify free account eligibility, quota and billing/points behavior in the actual account before enabling the adapter.
+- Run a short test and verify no paid balance/credits are consumed.
+- Agnes Video 2.5 is excluded because its official API documentation lists paid per-second pricing.
+- A third-party repository claiming unlimited free use is not proof of unlimited or permanent official API entitlement.
 
-- Verify the exact free model ID, endpoint, account eligibility, rate limits, output quality and data policy.
-- Official Agnes documentation publishes paid pricing for Agnes Video 2.5; this model is not allowed in the $0 configuration.
-- Some Agnes free/default routes are advertised, but the account's actual entitlement and exact free video model must be verified before implementation.
-- A third-party repository claiming unlimited free use is not proof of an unlimited or permanent official API entitlement.
-- Implement only an explicit allowlist of models confirmed to cost $0 for the active account.
-- If the provider exposes no reliable quota/billing signal, disable automatic production use until verified.
+### LLM candidate
+Use Agnes `agnes-2.0-flash` or another verified free text-model tier for prompt expansion, scripts and scene planning. Keep this adapter independent from video generation.
 
-### Google Flow — manual benchmark only
+### Optional image model
+Agnes `agnes-image-2.1-flash` can be tested only if free access is confirmed and reference images materially improve continuity.
 
-Google Flow offers free daily consumer credits, with model and generation limits. It is useful for comparing visual quality, but it is not a public backend API entitlement. Do not automate the consumer UI or use it as Narova's production API.
+### Google Flow — manual quality benchmark
+Google Flow gives non-subscribers daily consumer credits, but it is not a backend API entitlement. Use it for manual comparison only; do not automate the UI.
 
-### Wan open-weight models — optional experiment
-
-Open weights avoid per-request model API charges, but video inference requires GPU compute. Use only a genuinely free hosted GPU runtime with appropriate usage rights and availability. No paid GPU, Render GPU or assumed-free notebook.
-
-### LLM
-
-Use a free text-model tier for prompt expansion, scripts and scene planning. Keep the LLM adapter separate from the video provider. Free LLM access does not imply free video generation.
+### Wan open-weight models
+Weights can be free, but inference needs GPU compute. Only use a genuinely free hosted GPU runtime with appropriate usage rights. No paid GPU, Render GPU or assumed-free notebook.
 
 ## Quality and composition plan
-
 - Aim for a coherent 30-second story assembled from multiple short generated shots.
-- Use consistent character/subject descriptions, style, lighting and shot continuity instructions in the scene plan.
-- Generate at the highest resolution supported by the free entitlement, not an unsupported premium setting.
-- Use FFmpeg for clip timing, transitions, audio normalization, optional narration and captions.
-- Run a fixed evaluation set: cinematic landscape, product advert, human subject, nature/action, animated scene.
-- Score prompt adherence, motion coherence, identity consistency, artifacts, resolution, audio and render success.
-- Never disguise still-image pans or slideshows as real text-to-video output.
+- Use consistent subject descriptions, style, lighting and camera language in scene prompts.
+- Generate at the highest resolution supported by the verified free entitlement.
+- Use FFmpeg for clip timing, transitions, audio normalization and captions.
+- Evaluate cinematic landscape, product advert, human subject, nature/action and animation prompts.
+- Score prompt adherence, motion coherence, identity consistency, artifacts, resolution, audio and completion time.
+- Never disguise still-image pans/slideshows as real text-to-video output.
 
 ## Zero-cost controls
-
 - Hard ceiling: $0.00.
 - Allowlist only verified free provider/model/route combinations.
 - Reject unknown or paid model IDs and any request with non-zero or uncertain price.
 - No card-backed auto top-up, credit purchase or paid fallback.
 - Cap duration at 30 seconds, scene count, concurrency, input size, retries and generation time.
-- Do not retry failed/poor scenes automatically without checking that the provider call remains free.
+- Do not retry failed/poor scenes automatically without verifying that the provider call remains free.
 - On quota exhaustion, show a wait/retry-later message.
 - Expose no paid model selection in the user interface.
-- Test cost-guard behavior with mocked provider prices: zero accepted; positive/unknown rejected.
+- Test cost-guard behavior: zero accepted; positive/unknown rejected.
 
 ## Hosting and storage
-
 - Frontend: React + TypeScript + Vite on GitHub Pages.
 - API: existing FastAPI Render free web service, subject to sleep/resource limits.
-- Long-running worker/queue: do not assume Render worker or queue infrastructure is free. Build a prototype within verified free limits; revisit only if a free execution path is available.
+- Long-running worker/queue: do not assume Render worker or queue infrastructure is free. Build within verified free limits; revisit only if a free execution path is available.
 - FFmpeg: use only where CPU/time limits are sufficient.
 - No permanent database or media storage; Neon is provisioned but unused.
-- Temporary local files or temporary transfer only, followed by deterministic deletion.
+- Temporary files only, followed by deterministic deletion.
 
 ## Phases
-
 - **Phase 0 — Product definition:** completed.
 - **Phase 1 — Cloud foundation:** completed (frontend Pages and Render API health verified).
 - **Phase 2 — Ephemeral job system:** transient job token/status, quota guard, temporary files, TTL and cleanup.
