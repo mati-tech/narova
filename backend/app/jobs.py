@@ -36,6 +36,17 @@ class EphemeralJob:
     prompt: str | None = None
     error_code: str | None = None
 
+    def public_view(self) -> dict[str, str | int | float | None]:
+        """Return status metadata without ever exposing the private prompt."""
+        return {
+            "job_id": self.job_id,
+            "status": self.status,
+            "created_at": self.created_at,
+            "expires_at": self.expires_at,
+            "progress": self.progress,
+            "error_code": self.error_code,
+        }
+
 
 class EphemeralJobStore:
     """Small thread-safe process-local store with deterministic TTL cleanup."""
