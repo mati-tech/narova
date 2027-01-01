@@ -51,9 +51,9 @@
 
 Agnes public documentation confirms the standard `agnes-video-2.5` model has a 720P list price of **$0.025/second**. Do not use that paid model.
 
-Agnes's public model reference describes `agnes-video-2.5-flash` as a limited-time $0/second promotion, but this does not prove that the configured API key has that entitlement or a guaranteed free quota. A missing payment card is not sufficient proof that no credits or other balance can be consumed.
+Agnes Support confirmed in a response shared on 2027-01-01 that `agnes-video-2.5-flash` is currently free for eligible default users under the Angel User Trial Price, for a limited time, subject to dynamic RPM limits. Support also explicitly states that Agent Plan usage is charged at list price using Plan Credits, even when a model has a $0 default-user trial price. This confirms the offer exists, but does not independently establish whether this specific account/key is a default-user key or whether its current model pricing page shows $0.
 
-**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` remains in Render. The user has supplied a new key in the Render dashboard; the `AGNES_API_KEY` variable name is present and the environment update deployment is live. Secret values are not readable through the Render audit interface. No documented safe auth-only check was found, so the new key has not been tested against a generation endpoint. Do not send a video request until the account console confirms that this exact model/key is covered by the $0 default-user offer and is not on an Agent Plan or another billable credit path. The app has no paid fallback.
+**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` remains in Render. The user supplied Agnes Support's written confirmation that the Flash video model is temporarily $0 for eligible default users; Agent Plan usage is billed at list price. The user reports a new key in Render and the variable is present; the secret itself is not readable through the Render audit interface. No documented safe auth-only check was found, so the new key has not been tested against a generation endpoint. Before a live test, verify in the account console that this account/key is default-user access (not Agent Plan or legacy Token Plan) and the model pricing page shows $0 with available quota. The app has no paid fallback.
 
 References:
 - [Agnes Video 2.5 official API and billing documentation](https://agnes-ai.com/en/docs/agnes-video-25)
@@ -93,7 +93,7 @@ References:
 - [x] Render smoke test confirms browser CORS for `https://mati-tech.github.io` and `/providers/status` is reachable.
 - [x] Wire the media pipeline into a bounded executor with one active job, one queued job, hard timeout, cancellation and restart cleanup.
 - [x] Connect executor progress, cancellation and workspace cleanup to the API's job lifecycle.
-- [ ] User to verify in Agnes console that `agnes-video-2.5-flash` and this personal API key are eligible for the default-user $0 offer, with no Agent Plan / billable credit path; check remaining free quota.
+- [ ] User to verify in Agnes console that the account/key is a default user (not Agent Plan or legacy Token Plan), and `agnes-video-2.5-flash` currently shows $0 with free quota available.
 - [x] Avoid LLM charges in the MVP by adding a deterministic local storyboard planner; optional LLM enhancement remains deferred unless a $0 entitlement is verified.
 - [x] Implement sequential multi-clip orchestration and bounded polling; real provider requests remain locked until account-level $0 entitlement is verified.
 - [x] Implement the FFmpeg assembly module.
@@ -126,3 +126,11 @@ Temporary files and short-lived job state only. Never log prompts, media, signed
 - [x] Render environment update deployment `dep-dcrofinlk1mc73ap3pag` reached `live`.
 - [x] `AGNES_FREE_ACCESS_CONFIRMED` remains false; no generation request was sent and no provider task or charge was initiated during this check.
 - [ ] Confirm the Agnes console shows default-user free eligibility and $0 pricing/quota for `agnes-video-2.5-flash` with this key. Agnes documents no separate auth-only check; after $0 eligibility is confirmed, a controlled minimal video request can validate the key.
+
+
+## Agnes Support clarification (2027-01-01)
+
+- [x] User shared a written Agnes Support response confirming `agnes-video-2.5-flash` is currently $0 for eligible default users under the Angel User Trial Price, for a limited time and subject to dynamic RPM limits.
+- [x] Support clarified Agent Plan usage is billed at list price and deducts Plan Credits even for models that are $0 under default-user trial pricing.
+- [ ] Verify the actual Narova API account/key is default-user access, not Agent Plan or legacy Token Plan, and that the model pricing console currently displays $0 with free quota available.
+- [ ] Only after this account-level check, enable the explicit zero-cost gate and run a controlled end-to-end video test. No paid fallback or automatic retry is allowed.
