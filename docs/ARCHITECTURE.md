@@ -25,7 +25,7 @@ flowchart TD
 
 ## Components
 
-- **Browser:** prompt input, progress and final download. It never receives provider API keys.
+- **Browser:** prompt/aspect-ratio input, provider readiness, progress polling, cancellation and final download. It never receives provider API keys and stores no prompt history.
 - **API:** validates requests, checks zero-cost eligibility and media-tool availability, enqueues bounded jobs, and exposes status/cancel/download endpoints.
 - **Job state:** minimum transient status/progress only, with a 30-minute TTL; no durable user/project records.
 - **Executor:** one active job and one queued job per Render process; 25-minute hard execution timeout, progress updates, cancellation and sanitized failures. No durable queue or paid worker is used.
