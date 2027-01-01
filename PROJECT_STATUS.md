@@ -111,6 +111,6 @@ Temporary files and short-lived job state only. Never log prompts, media, signed
 - [x] Render accepted a real Narova job (`POST /jobs` returned 202).
 - [x] The provider returned HTTP 401; Agnes rejected the configured API key before generation. No video was produced.
 - [x] Added safe provider error classification and logs without exposing response bodies, prompts or API secrets.
-- [x] Frontend now explains provider authentication, insufficient quota, model-not-found, rate-limit and temporary provider errors.
+- [x] Frontend now explains provider authentication, insufficient quota, model-not-found, rate-limit and temporary provider errors; Pages build/deploy passed on commit `c049ca1`.
 - [ ] Replace `AGNES_API_KEY` in Render with a valid active Agnes API key, then rerun the real 30-second test.
 - [ ] Confirm Agnes dashboard Usage/Billing remains at zero after the rejected 401 request.
