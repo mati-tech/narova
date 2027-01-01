@@ -1,37 +1,46 @@
 # Narova AI
 
-**Turn your ideas into videos.**
+**Turn your ideas into videos. Get the finished video. Nothing is kept.**
 
-Narova is an AI-assisted video creation platform in development. Its goal is to transform a written idea, story or product brief into a structured video project: script, scenes, visual assets, narration, subtitles and an exportable video.
+Narova is a cloud AI video-generation service in development. A user submits an idea or prompt, Narova plans and generates the video, returns a downloadable MP4, then deletes the user's inputs, intermediate assets and output. It is not intended to be a permanent video library or project-management product.
 
 ## Live preview
 
-**Frontend:** https://mati-tech.github.io/narova/
-
+**Frontend:** https://mati-tech.github.io/narova/  
 **Backend API:** https://narova-api.onrender.com
+
+## Product principles
+
+1. One simple flow: prompt → generate → download.
+2. No permanent accounts, project history, media library or saved prompts in the MVP.
+3. Temporary processing data exists only while a job is running or the user is downloading the result.
+4. Automatic cleanup on success, failure, cancellation and timeout.
+5. Provider-agnostic AI adapters so video models can be replaced as quality and pricing change.
+6. Show estimated generation cost/credits before starting; enforce a hard spend limit.
 
 ## Current implementation
 
 - Responsive React + TypeScript + Vite landing page.
-- FastAPI backend foundation with system health and readiness endpoints.
-- Backend health tests and GitHub Actions CI workflow.
+- FastAPI backend foundation with health/readiness endpoints.
 - GitHub Pages frontend deployment verified successful.
-- Dedicated Neon PostgreSQL project created in Frankfurt.
-- Render API service is live; Render logs confirm `/health` returned HTTP 200.
+- Render API service live; `/health` returned HTTP 200.
 
-The prompt form is currently a frontend placeholder. It does not yet create or save a project, and AI generation is not connected.
+The prompt form is currently a frontend placeholder. Video generation, job handling, temporary delivery and deletion are not implemented yet.
 
 ## Architecture
 
-- **Frontend:** React + TypeScript + Vite, deployed as a static site on GitHub Pages.
-- **Backend:** Python + FastAPI, deployed on Render.
-- **Database:** Neon PostgreSQL. Use pooled connections for application traffic and a direct connection for migrations.
-- **Authentication:** to be implemented with server-side identity/session validation; the provider and exact approach will be finalized in Phase 2.
-- **Media storage:** provider to be selected; integrate through a storage abstraction and short-lived signed URLs.
-- **Video processing:** FFmpeg/ffprobe.
-- **AI orchestration:** provider-agnostic services for script generation, scene planning, text-to-speech, image generation and optional video generation.
-- **Long-running jobs:** a separate Render background worker; video rendering must not run inside ordinary API requests.
-- **GPU inference:** use a dedicated GPU service/provider when required.
+- **Frontend:** React + TypeScript + Vite on GitHub Pages.
+- **API and worker:** Python + FastAPI and a separate Render background worker.
+- **LLM:** provider adapter for prompt understanding, script writing and scene planning.
+- **Video generation:** provider adapter for real text-to-video/image-to-video models.
+- **Assembly:** FFmpeg/ffprobe for joining scenes, audio, subtitles and final MP4.
+- **Job state:** short-lived queue/status data with TTL; no permanent application records.
+- **Media:** worker-local temporary files by default; temporary object storage only if required for large-file delivery.
+- **Database:** not required for the no-persistence MVP. A Neon project was provisioned earlier but should not be used to store user or generation data.
+
+## Temporary processing and deletion
+
+The worker may temporarily hold inputs and intermediate files to complete a generation. These are not retained as user content. The service must delete them after delivery or when a job fails, is cancelled or expires. Temporary job records and download access must expire automatically. Provider-side retention is governed by each AI provider's terms and must be disclosed separately.
 
 ## Project tracking
 
@@ -43,18 +52,8 @@ The prompt form is currently a frontend placeholder. It does not yet create or s
 
 ## Development principles
 
-1. Build complete, testable slices of functionality.
-2. Group related work into meaningful commits, not one-line micro-commits.
-3. Run relevant tests and report actual results.
-4. Keep secrets out of Git and browser bundles.
-5. Keep optional AI providers replaceable.
-6. Make cloud costs and user data transfers explicit.
-7. Never claim a deployment or test succeeded without verifying it.
-
-## Deployment status
-
-- **GitHub Pages:** frontend deployment verified successful.
-- **Render:** `narova-api` service deployed successfully in Frankfurt; `/health` returned HTTP 200.
-- **Neon:** dedicated PostgreSQL 17 project and default branch created in Frankfurt. The Render service still needs its pooled and direct database connection secrets.
-
-The frontend is a deployed landing-page foundation, not a functioning video-generation application. No AI provider credentials, authentication flow, project CRUD or media storage integration have been configured yet.
+- Group related work into meaningful commits.
+- Keep secrets server-side and out of browser bundles.
+- Test actual deletion paths, not just successful generation.
+- Do not promise unlimited/free generation or guaranteed virality.
+- Never claim a deployment, integration or test succeeded without verifying it.
