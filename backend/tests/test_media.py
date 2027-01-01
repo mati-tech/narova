@@ -93,7 +93,8 @@ def test_assembly_builds_bounded_ffmpeg_command(tmp_path: Path, monkeypatch: pyt
     clips = [make_clip(workspace, f"clip-{i}.mp4") for i in range(3)]
     monkeypatch.setattr(media, "probe_media", lambda path: MediaInfo(12, True, True))
     commands: list[list[str]] = []
-    def run(command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
+    def run(command: list[str], timeout: int, *, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+        assert cwd == workspace
         commands.append(command)
         if command[0] == "ffmpeg":
             (workspace / "final.mp4").write_bytes(b"final")
