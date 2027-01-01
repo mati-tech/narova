@@ -89,3 +89,12 @@ def test_invalid_status_transition_is_rejected() -> None:
     job = store.create("A short film")
     with pytest.raises(InvalidJobTransitionError):
         store.update(job.job_id, status="completed", progress=100)
+
+
+def test_public_job_view_never_exposes_prompt() -> None:
+    store = EphemeralJobStore()
+    job = store.create("A private prompt that must not be returned")
+    public = job.public_view()
+    assert "prompt" not in public
+    assert public["job_id"] == job.job_id
+    assert public["status"] == "queued"
