@@ -15,6 +15,7 @@ def test_workspace_is_private_and_cleanup_is_idempotent(tmp_path: Path) -> None:
     target.write_bytes(b"video")
     assert workspace.path.exists()
     assert workspace.path.stat().st_mode & 0o777 == 0o700
+    assert workspace.root.stat().st_mode & 0o777 == 0o700
     workspace.cleanup()
     workspace.cleanup()
     assert not workspace.path.exists()
