@@ -1,0 +1,88 @@
+name: Render API smoke test
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/render-smoke.yml"]
+  workflow_run:
+    workflows: ["Deploy frontend to GitHub Pages"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check API health, media tools and browser CORS
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          import time
+          from urllib.error import URLError, HTTPError
+          from urllib.request import Request, urlopen
+
+          base = "https://narova-api.onrender.com"
+          origin = "https://mati-tech.github.io"
+
+          def request(path, method="GET", extra_headers=None):
+              headers = {"Origin": origin}
+              if extra_headers:
+                  headers.update(extra_headers)
+              req = Request(base + path, headers=headers, method=method)
+              return urlopen(req, timeout=15)
+
+          for attempt in range(24):
+              try:
+                  with request("/health") as response:
+                      if response.status == 200:
+                          break
+              except (URLError, HTTPError, TimeoutError):
+                  if attempt == 23:
+                      raise
+                  time.sleep(10)
+          else:
+              sys.exit("Render health endpoint did not become available.")
+
+          with request("/ready") as response:
+              assert response.status == 200
+              assert response.headers.get("Access-Control-Allow-Origin") == origin
+              ready = json.loads(response.read())
+
+          assert ready.get("api") is True
+          media = ready.get("media_tools", {})
+          assert media.get("ffmpeg") is True, "FFmpeg is missing from Render."
+          assert media.get("ffprobe") is True, "ffprobe is missing from Render."
+          assert isinstance(ready.get("generation"), bool)
+
+          with request(
+              "/jobs",
+              method="OPTIONS",
+              extra_headers={
+                  "Access-Control-Request-Method": "POST",
+                  "Access-Control-Request-Headers": "content-type",
+              },
+          ) as response:
+              assert response.status in (200, 204)
+              assert response.headers.get("Access-Control-Allow-Origin") == origin
+              assert "POST" in response.headers.get("Access-Control-Allow-Methods", "")
+
+          with request("/providers/status") as response:
+              provider = json.loads(response.read())
+              assert isinstance(provider.get("enabled"), bool)
+              assert provider.get("generation_budget_usd") == 0
+
+          print({
+              "api": "healthy",
+              "ffmpeg": media["ffmpeg"],
+              "ffprobe": media["ffprobe"],
+              "generation_enabled": ready["generation"],
+              "provider_enabled": provider["enabled"],
+              "cors_origin": origin,
+          })
+          PY
