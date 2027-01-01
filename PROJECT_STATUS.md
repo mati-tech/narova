@@ -2,7 +2,7 @@
 
 **Last updated:** 2027-01-01  
 **Current phase:** Phase 5 — Integrated application; provider authentication and $0 account eligibility unresolved  
-**Overall status:** Frontend and Render API are deployed. The media pipeline and bounded executor are wired. One real integration request reached Agnes but was rejected with HTTP 401 before a video task was created. The provider gate is OFF; the latest Render deployment and post-deploy smoke test confirm generation is disabled.
+**Overall status:** Frontend and Render API are deployed. The media pipeline and bounded executor are wired. One real integration request reached Agnes but was rejected with HTTP 401 before a video task was created. Agnes documents 401 as invalid/deleted/malformed API key and 402 as insufficient balance or quota. The provider gate is OFF; the latest Render deployment and post-deploy smoke test confirm generation is disabled.
 
 ## Locked target
 
