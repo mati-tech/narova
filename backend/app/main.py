@@ -1,9 +1,15 @@
+import asyncio
 import shutil
+from contextlib import asynccontextmanager, suppress
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, status
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
+from starlette.background import BackgroundTask
+
+from app.artifacts import ArtifactNotFoundError, EphemeralArtifactStore
 
 from app.jobs import (
     EphemeralJobStore,
@@ -22,6 +28,25 @@ from app.settings import settings
 # are connected. This prevents the API from accepting jobs it cannot execute.
 GENERATION_PIPELINE_READY = False
 job_store = EphemeralJobStore()
+artifact_store = EphemeralArtifactStore()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async def cleanup_loop() -> None:
+        while True:
+            await asyncio.sleep(30)
+            job_store.cleanup_expired()
+            artifact_store.cleanup_expired()
+
+    task = asyncio.create_task(cleanup_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+        artifact_store.cleanup_all()
 
 
 class JobCreateRequest(BaseModel):
@@ -43,12 +68,14 @@ class JobStatusResponse(BaseModel):
     expires_at: float
     progress: int
     error_code: str | None = None
+    download_url: str | None = None
 
 
 app = FastAPI(
     title="Narova API",
     version="0.3.0",
     description="API for the Narova AI video studio.",
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -142,7 +169,37 @@ async def get_job(job_id: str) -> JobStatusResponse:
         raise HTTPException(
             status_code=404, detail={"code": "job_not_found"}
         ) from exc
-    return JobStatusResponse(**job.public_view())
+    public_view = job.public_view()
+    if job.status == "completed" and artifact_store.has(job_id):
+        public_view["download_url"] = f"/jobs/{job_id}/download"
+    return JobStatusResponse(**public_view)
+
+
+@app.get("/jobs/{job_id}/download", tags=["jobs"])
+async def download_job(job_id: str) -> FileResponse:
+    try:
+        job = job_store.get(job_id)
+    except JobNotFoundError as exc:
+        raise HTTPException(
+            status_code=404, detail={"code": "job_not_found"}
+        ) from exc
+    if job.status != "completed":
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "job_not_completed"},
+        )
+    try:
+        artifact = artifact_store.get(job_id)
+    except ArtifactNotFoundError as exc:
+        raise HTTPException(
+            status_code=404, detail={"code": "video_artifact_not_found"}
+        ) from exc
+    return FileResponse(
+        artifact.path,
+        media_type="video/mp4",
+        filename="narova-video.mp4",
+        background=BackgroundTask(artifact_store.cleanup, job_id),
+    )
 
 
 @app.delete("/jobs/{job_id}", response_model=JobStatusResponse, tags=["jobs"])
