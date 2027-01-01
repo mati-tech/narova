@@ -36,7 +36,7 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - GitHub Pages frontend and Render API deployed; frontend Pages build/deploy passed.
 - Render smoke workflow verified API health, FFmpeg, ffprobe and GitHub Pages CORS origin.
 - Agnes Video 2.5 Flash adapter with bounded asynchronous polling, backoff and no retry of ambiguous create requests.
-- The Agnes Flash provider gate is enabled for integration testing (`AGNES_FREE_ACCESS_CONFIRMED=true`). The first real job was accepted by Narova but Agnes rejected its API key with HTTP 401 before generation. No paid fallback was attempted. Replace `AGNES_API_KEY` in Render with an active Agnes key before retrying.
+- A controlled real integration attempt was accepted by Narova, but Agnes rejected the configured API key with HTTP 401 before creating a video task. No video was generated and no paid fallback was attempted. The live provider gate has now been set to `AGNES_FREE_ACCESS_CONFIRMED=false` while account eligibility and key authentication are reviewed.
 - Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
 - Secure per-job temporary workspace with restrictive permissions, safe child paths, size-limit checks and idempotent deletion.
 - Deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no external LLM/API cost.
@@ -52,12 +52,12 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Job creation returns HTTP 503 while the verified-free provider gate is off; it creates no job and makes no provider request. Once the exact Agnes Flash $0 entitlement is confirmed, the API can accept real jobs without another architecture change.
 - Automated tests cover provider gates, clip durations, storyboard planning, sequential generation, secure downloads, ephemeral job lifecycle, artifact delivery and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
-The job store, executor queue and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The full generation, download and cleanup pipeline is wired; job creation remains disabled only because the exact free-provider account entitlement has not been verified.
+The job store, executor queue and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The full generation, download and cleanup pipeline is wired; job creation is disabled while the provider key and exact $0 account eligibility are unresolved. The most recent live smoke check had the gate enabled; the flag has since been set false and the Render deployment is being rolled forward.
 
 ## Provider plan and billing safety
 
 - **Video candidate:** `agnes-video-2.5-flash`, 720P, 4–12 seconds per clip. The public Agnes model reference describes a limited-time $0/second promotion, but that is not proof of the active API key's entitlement or a guaranteed free quota.
-- **Safety gate:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. Do not enable generation until the account console confirms that this exact model and key are charged $0, with no paid credits or fallback billing path.
+- **Safety gate:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. The limited-time $0 promotion is described for default-user trial access; account-plan eligibility matters. Do not enable generation until the account console confirms that this exact model and key are on the $0 default-user offer and not on an Agent Plan or another billable credit path.
 - **Paid model excluded:** Agnes Video 2.5 standard has an official published 720P list price of $0.025/second.
 - **Storyboard:** generated locally by deterministic rules; no LLM API key or text-model spend is needed for the initial product.
 - **Assembly:** FFmpeg/ffprobe for joining clips, audio and captions into a 30-second MP4.
@@ -74,7 +74,7 @@ A 30-second result requires multiple clips because Flash accepts at most 12 seco
 - `GET /jobs/{job_id}/download`: streams the completed MP4 and deletes its workspace after delivery.
 - `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
 
-The execution path is implemented, but real generation is intentionally locked until the provider account is verified as $0. A real generation request was submitted for integration testing; Agnes rejected authentication with HTTP 401 before creating a provider task.
+The execution path is implemented, but real generation is intentionally locked until the provider account is verified as $0 and the API key authenticates. One real integration request was submitted; Agnes returned HTTP 401 before creating a provider task. The workflow now requires an explicit manual confirmation input before any future live video test.
 
 ## Architecture and hosting
 
