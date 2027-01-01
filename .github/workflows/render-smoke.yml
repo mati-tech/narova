@@ -79,6 +79,7 @@ jobs:
               assert "POST" in response.headers.get("Access-Control-Allow-Methods", "")
 
           with request("/providers/status") as response:
+              assert response.headers.get("Cache-Control") == "no-store, private"
               provider = json.loads(response.read())
               assert isinstance(provider.get("enabled"), bool)
               assert provider.get("generation_budget_usd") == 0
