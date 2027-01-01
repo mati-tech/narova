@@ -22,8 +22,8 @@
 - [x] Add deterministic three-scene storyboard planning without paid LLM calls.
 - [x] Expose FFmpeg and ffprobe availability in the API readiness response.
 - [x] Confirm FFmpeg and ffprobe are included in Render's native runtime.
-- [ ] Wire the media pipeline and artifact publishing into a bounded job executor compatible with free hosting limits and process restarts.
-- [ ] Connect executor progress/cancellation and verify orphan cleanup after process restarts.
+- [x] Wire the media pipeline and artifact publishing into a bounded in-process job executor (one active, one queued job).
+- [x] Connect executor progress, cancellation, timeout and cleanup; add startup orphan cleanup for process restarts.
 - [ ] Verify exact Agnes Flash model pricing, entitlement and remaining quota in the account console without submitting a generation request.
 - [x] Remove LLM spend from the initial storyboard path with deterministic local planning; optional LLM enhancement remains deferred.
 - [x] Implement sequential three-scene orchestration; keep actual provider calls disabled until account-level $0 entitlement is verified.
