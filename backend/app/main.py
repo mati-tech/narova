@@ -22,6 +22,7 @@ from app.providers.agnes_video import (
     ProviderDisabledError,
 )
 from app.settings import settings
+from app.workspaces import cleanup_orphan_workspaces
 
 # Do not flip this until an executor, cleanup path and verified free provider
 # are connected. This prevents the API from accepting jobs it cannot execute.
@@ -32,6 +33,8 @@ artifact_store = EphemeralArtifactStore()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    cleanup_orphan_workspaces()
+
     async def cleanup_loop() -> None:
         while True:
             await asyncio.sleep(30)
