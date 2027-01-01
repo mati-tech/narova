@@ -103,7 +103,8 @@ class EphemeralJobStore:
                 "queued": {"processing", "failed", "cancelled"},
                 "processing": {"completed", "failed", "cancelled"},
             }
-            if status not in allowed.get(job.status, set()):
+            same_active_status = status == job.status and status in {"queued", "processing"}
+            if not same_active_status and status not in allowed.get(job.status, set()):
                 raise InvalidJobTransitionError(
                     f"Cannot move a {job.status} job to {status}."
                 )
