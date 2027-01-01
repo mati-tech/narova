@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from app import main
+from app.artifacts import EphemeralArtifactStore
 from app.jobs import EphemeralJobStore
 from app.workspaces import TemporaryWorkspace
 
@@ -87,7 +90,7 @@ def test_readiness_reports_generation_is_not_ready() -> None:
 
 
 
-def test_completed_job_exposes_temporary_download_url(tmp_path) -> None:
+def test_completed_job_exposes_temporary_download_url(tmp_path: Path) -> None:
     store = EphemeralJobStore()
     job = store.create("private prompt")
     store.update(job.job_id, status="processing", progress=90)
@@ -95,10 +98,10 @@ def test_completed_job_exposes_temporary_download_url(tmp_path) -> None:
     workspace = TemporaryWorkspace(root=tmp_path)
     output = workspace.child("final.mp4")
     output.write_bytes(b"finished-video")
-    artifact_store = main.artifact_store
+    original_artifacts = main.artifact_store
     original_store = main.job_store
     main.job_store = store
-    main.artifact_store = __import__("app.artifacts", fromlist=["EphemeralArtifactStore"]).EphemeralArtifactStore()
+    main.artifact_store = EphemeralArtifactStore()
     main.artifact_store.publish(job.job_id, workspace, output)
     try:
         response = make_client().get(f"/jobs/{job.job_id}")
@@ -107,13 +110,11 @@ def test_completed_job_exposes_temporary_download_url(tmp_path) -> None:
         assert "prompt" not in response.json()
     finally:
         main.artifact_store.cleanup_all()
-        main.artifact_store = artifact_store
+        main.artifact_store = original_artifacts
         main.job_store = original_store
 
 
 def test_download_returns_mp4_and_cleans_workspace(tmp_path) -> None:
-    from app.artifacts import EphemeralArtifactStore
-
     store = EphemeralJobStore()
     job = store.create("private prompt")
     store.update(job.job_id, status="processing", progress=90)
