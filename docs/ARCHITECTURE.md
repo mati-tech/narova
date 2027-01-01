@@ -12,7 +12,7 @@ flowchart TD
   FE --> API[FastAPI on Render free service]
   API --> GUARD[Zero-cost and quota guard]
   GUARD --> JOB[Short-lived job state]
-  JOB --> LLM[Free LLM: script and scene plan]
+  JOB --> LLM[Verified free LLM: script and scene plan]
   LLM --> VID[Verified free video API]
   VID --> CLIPS[Temporary generated clips]
   CLIPS --> FF[FFmpeg assembly]
@@ -24,6 +24,7 @@ flowchart TD
 ```
 
 ## Components
+
 - **Browser:** prompt input, progress and final download. It never receives provider API keys.
 - **API:** validates requests, checks zero-cost eligibility, creates a short-lived job token, coordinates generation and exposes status/download access.
 - **Job state:** minimum transient status/progress only, with TTL; no durable user/project records.
@@ -34,43 +35,43 @@ flowchart TD
 - **Delivery:** stream output or use temporary object storage only if required; use unguessable, expiring access.
 
 ## Locked generation profile
+
 - Final output duration: 30 seconds.
 - Quality: highest resolution/quality supported by the selected free entitlement.
 - Output format: MP4 (H.264/AAC where practical).
 - Scene plan: split 30 seconds into provider-supported short shots, then assemble with FFmpeg. Scene lengths must follow the actual free model's supported duration.
-- Cost: $0.00 hard ceiling. If any step would charge money, fail closed.
+- Cost: $0.00 hard ceiling. If any step would charge money or price is unknown, fail closed.
 - No automatic paid fallback, credit purchase, auto-reload or paid retry.
 
-## Provider selection
+## Provider selection and current gate
 
-### First video candidate: Agnes AI
-The official Agnes model catalog documents:
-- Video model ID: `agnes-video-v2.0`.
-- API: `POST https://apihub.agnes-ai.com/v1/videos`, followed by asynchronous polling using the returned `video_id`.
-- Free/default tier: 1 actual video request per minute in its published access table.
-- Subscription quotas list 500 video seconds/day for Starter/Plus/Pro; do not mistake these subscription quotas for a guaranteed free/default daily allowance.
+### Agnes Video 2.5 Flash candidate
 
-Implementation gate:
-1. Create/verify an API key on the free/default tier with no paid subscription or top-up.
-2. Confirm current model entitlement, points/billing behavior, quota and data terms in the account console.
-3. Run one short test and verify no paid balance/credits are consumed.
-4. Only then enable `agnes-video-v2.0` in the provider allowlist.
+- Candidate model ID: `agnes-video-2.5-flash`, 720P, 4–12 seconds per clip.
+- The public Agnes model reference describes a limited-time $0/second promotion for Flash; it does not prove that the configured API key has the promotion or that a guaranteed free daily quota exists.
+- Official standard Agnes Video 2.5 documentation publishes 720P at $0.025/second. This standard model must remain excluded.
+- Free/default video RPM is described as dynamic. Rate limits are not the same as a free usage allowance.
+- Runtime gate `AGNES_FREE_ACCESS_CONFIRMED` must remain false until the Agnes account console confirms exact zero charge for the API key/model and confirms no paid credits or fallback billing path can be used.
+- Do not submit a generation request until that verification is complete.
 
-Agnes Video 2.5 is excluded because its official API documentation publishes paid per-second pricing. Do not infer free access to every Agnes video model from the general free API offer or a third-party project README.
+API flow for the candidate:
+1. `POST /v1/videos` with model, prompt, mode, seconds, size, aspect ratio and `n=1`.
+2. Store the returned `video_id` only in short-lived job state.
+3. Poll `GET /agnesapi?video_id=...&model_name=agnes-video-2.5-flash` with bounded polling/backoff.
+4. Accept only a completed task with a valid HTTPS result URL.
+5. Download into the per-job temporary workspace, assemble, deliver and delete.
 
-### LLM candidate
-Use `agnes-2.0-flash` for script and structured scene planning if the active free/default account confirms free text access. The official model catalog documents the chat-completions API. Keep the LLM adapter separate from the video adapter.
+References:
+- [Agnes Video 2.5 official API and billing](https://agnes-ai.com/en/docs/agnes-video-25)
+- [Agnes public model reference](https://github.com/AgnesAI-Labs/skills/blob/main/agnes-ai-models/references/model_catalog.md)
+- [Agnes plan and quota rules](https://agnes-ai.com/zh-Hans/docs/tokenplan)
 
-### Optional image model
-Use `agnes-image-2.1-flash` only if free access is confirmed and reference images improve character/scene consistency. Otherwise omit image generation to preserve the zero-cost ceiling.
+### LLM and optional media models
 
-### Google Flow — manual benchmark only
-Google Flow's consumer interface offers daily credits to non-subscribers, but it is not a backend API entitlement. Use it for manual quality comparison only. Do not automate its consumer UI or scrape it as a Narova provider.
-
-### Wan open-weight fallback
-Wan model weights can be run without a per-call model API fee, but inference requires GPU compute. Only use if a genuinely free hosted GPU runtime is available and the license/terms permit the intended use. Do not assume Render or a temporary notebook gives free, reliable production inference.
+Use an LLM or image model only after the active account confirms zero-cost access and quota. Keep each adapter separate. Never infer free entitlement from a generic marketing page or from the absence of a payment card.
 
 ## Zero-cost guard
+
 - Global configured maximum spend is exactly USD 0.00.
 - Provider allowlist contains only models verified as free for the active account and API route.
 - Reject paid model IDs, paid credit paths, unknown pricing and unverified quota.
@@ -82,6 +83,7 @@ Wan model weights can be run without a per-call model API fee, but inference req
 - Track transient usage counts only; delete job usage metadata at expiry.
 
 ## Hosting constraints
+
 - GitHub Pages serves the static frontend.
 - Existing Render free web service can host a lightweight API, subject to free-plan sleep/resource limitations.
 - Do not assume a Render background worker, paid queue or persistent disk is free. Verify the current plan before adding one.
@@ -89,6 +91,7 @@ Wan model weights can be run without a per-call model API fee, but inference req
 - If a provider cannot be integrated without a paid hosting/queue component, defer that part rather than silently increasing cost.
 
 ## Storage and privacy
+
 Never persist user accounts/profiles, prompts, scripts, storyboards, uploaded source media, generated images/audio/videos or permanent project records.
 
 Allowed only during active processing:
@@ -105,6 +108,7 @@ Narova controls its own cleanup only. External model providers may retain submit
 A permanent PostgreSQL database is not needed for this MVP. The earlier Neon project should remain unused for user content and generation records. Do not add SQLAlchemy models, Alembic migrations, user/project CRUD or persistent history without a newly approved requirement.
 
 ## Security and reliability
+
 - Keep API keys server-side.
 - Apply request, file-size, duration, concurrency and rate limits.
 - Validate provider output URLs and download sizes.
