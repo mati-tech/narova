@@ -109,7 +109,9 @@ async def download_video_clip(
                     try:
                         declared_size = int(content_length)
                     except ValueError as exc:
-                        raise MediaDownloadError("Provider returned invalid content length.") from exc
+                        raise MediaDownloadError(
+                            "Provider returned invalid content length."
+                        ) from exc
                     if declared_size < 1 or declared_size > max_bytes:
                         raise MediaDownloadError("Provider clip exceeds the download size limit.")
 
