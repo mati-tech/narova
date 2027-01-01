@@ -165,7 +165,7 @@ class AgnesVideoProvider:
         self,
         video_id: str,
         *,
-        timeout_seconds: float = 900,
+        timeout_seconds: float = 300,
         initial_poll_seconds: float = 2,
         max_poll_seconds: float = 10,
     ) -> VideoTask:
