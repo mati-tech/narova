@@ -14,8 +14,7 @@ MAX_CLIPS = 10
 MAX_INPUT_BYTES = 200 * 1024 * 1024
 MAX_OUTPUT_BYTES = 250 * 1024 * 1024
 OUTPUT_SECONDS = 30
-OUTPUT_WIDTH = 1280
-OUTPUT_HEIGHT = 720
+OUTPUT_DIMENSIONS = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720)}
 PROBE_TIMEOUT_SECONDS = 20
 ASSEMBLY_TIMEOUT_SECONDS = 180
 
@@ -124,12 +123,16 @@ def assemble_video(
     clips: list[Path],
     output: Path,
     workspace: Path,
+    aspect_ratio: str = "16:9",
 ) -> Path:
     """Assemble clips into a 30-second 720p MP4, enforcing strict resource bounds.
 
     The caller owns workspace cleanup and must call it from a finally block.
     """
     validated = _validate_clip_paths(clips, workspace)
+    if aspect_ratio not in OUTPUT_DIMENSIONS:
+        raise MediaToolError("Choose 16:9, 9:16 or 1:1 aspect ratio.")
+    output_width, output_height = OUTPUT_DIMENSIONS[aspect_ratio]
     if (
         output.is_symlink()
         or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", output.name)
@@ -174,8 +177,8 @@ def assemble_video(
         "0:v:0",
         "-vf",
         (
-            f"scale={OUTPUT_WIDTH}:{OUTPUT_HEIGHT}:force_original_aspect_ratio=decrease,"
-            f"pad={OUTPUT_WIDTH}:{OUTPUT_HEIGHT}:(ow-iw)/2:(oh-ih)/2,"
+            f"scale={output_width}:{output_height}:force_original_aspect_ratio=decrease,"
+            f"pad={output_width}:{output_height}:(ow-iw)/2:(oh-ih)/2,"
             "setsar=1,fps=30,format=yuv420p"
         ),
         "-c:v",
