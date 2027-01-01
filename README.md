@@ -36,9 +36,10 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Agnes Video 2.5 Flash adapter scaffolded with asynchronous create/poll API calls.
 - Provider generation is **locked OFF** in Render until the exact model/API-key entitlement is confirmed as $0.
 - Process-local ephemeral job store: prompt validation, queued/processing/terminal transitions, cancellation, prompt clearing on terminal states and TTL cleanup.
-- Backend tests cover provider gates, clip durations and ephemeral job lifecycle behavior.
+- Backend tests cover provider gates, clip durations and ephemeral job lifecycle behavior; latest CI passed Ruff and pytest.
+- Public job status serialization excludes the private prompt.
 
-The ephemeral job store is a backend foundation only. Job HTTP routes, a real execution worker, storyboard generation, 30-second composition, temporary delivery and frontend integration are still pending. The in-memory store is not durable and jobs are not guaranteed to survive a Render restart.
+The ephemeral job store is a backend foundation only (latest source commit `45e1991`). Job HTTP routes, a real execution worker, storyboard generation, 30-second composition, temporary delivery and frontend integration are still pending. The in-memory store is not durable and jobs are not guaranteed to survive a Render restart.
 
 ## Provider plan and billing safety
 
