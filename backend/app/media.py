@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import subprocess
 from dataclasses import dataclass
@@ -78,9 +79,13 @@ def probe_media(path: Path) -> MediaInfo:
         payload: dict[str, Any] = json.loads(result.stdout)
         duration = float(payload["format"]["duration"])
         streams = payload.get("streams", [])
+        if not isinstance(streams, list) or not all(
+            isinstance(stream, dict) for stream in streams
+        ):
+            raise TypeError("Invalid stream metadata.")
     except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         raise MediaToolError("FFprobe returned invalid media metadata.") from exc
-    if duration <= 0:
+    if not math.isfinite(duration) or duration <= 0:
         raise MediaToolError("A clip has an invalid duration.")
     stream_types = {item.get("codec_type") for item in streams}
     return MediaInfo(
@@ -131,6 +136,8 @@ def assemble_video(
         or output.parent.resolve(strict=True) != workspace.resolve(strict=True)
     ):
         raise MediaToolError("Output must be a direct child of the job workspace.")
+    if output.resolve() in {clip.resolve() for clip in validated}:
+        raise MediaToolError("Output must not overwrite an input clip.")
     if output.suffix.lower() != ".mp4":
         raise MediaToolError("The final output must use the MP4 extension.")
 
