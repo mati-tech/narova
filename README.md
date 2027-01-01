@@ -33,9 +33,10 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Responsive React + TypeScript + Vite studio deployed on GitHub Pages.
 - Studio submits prompts and aspect ratio to the API, checks provider readiness, polls job progress, supports cancellation and offers the temporary MP4 download.
 - FastAPI backend foundation with health/readiness and provider status endpoints.
-- GitHub Pages frontend and Render API foundation deployed.
+- GitHub Pages frontend and Render API deployed; frontend Pages build/deploy passed.
+- Render smoke workflow verified API health, FFmpeg, ffprobe and GitHub Pages CORS origin.
 - Agnes Video 2.5 Flash adapter with bounded asynchronous polling, backoff and no retry of ambiguous create requests.
-- Provider generation is **locked OFF** in Render until the exact model/API-key entitlement is confirmed as $0.
+- Provider generation is **locked OFF** in Render (`AGNES_FREE_ACCESS_CONFIRMED=false`) until the exact model/API-key entitlement is confirmed as $0.
 - Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
 - Secure per-job temporary workspace with restrictive permissions, safe child paths, size-limit checks and idempotent deletion.
 - Deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no external LLM/API cost.
@@ -64,7 +65,7 @@ A 30-second result requires multiple clips because Flash accepts at most 12 seco
 ## API contract
 
 - `GET /health`: API process health.
-- `GET /ready`: distinguishes API availability from generation readiness and reports whether FFmpeg/ffprobe are installed.
+- `GET /ready`: distinguishes API availability from generation readiness and reports whether FFmpeg/ffprobe are installed. The Render smoke workflow checks these fields and CORS.
 - `GET /providers/status`: reports the Agnes zero-cost safety gate.
 - `POST /jobs`: validates the prompt and aspect ratio; returns 503 while the $0 provider gate is off, otherwise queues a bounded generation job.
 - `GET /jobs/{job_id}`: returns short-lived job metadata without the prompt, plus a download URL only when a completed artifact exists.
