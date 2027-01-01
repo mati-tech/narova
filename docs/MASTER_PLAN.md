@@ -1,72 +1,101 @@
 # Narova AI — Master Plan
 
 ## Vision
-Narova turns a written idea, story, product brief or script into a video project containing a script, storyboard, scenes, visual assets, narration, captions, soundtrack and exportable video. This is a text/story-to-video product, not a video clipping or repurposing tool.
 
-## Current delivery snapshot
+Narova turns a user's idea into a real AI-generated video. The user submits a prompt, receives a finished MP4, and Narova deletes all user content and temporary assets. This is not a video library, editor workspace or long-video clipping application.
+
+## Non-negotiable product requirements
+
+- Simple flow: prompt → generate → download.
+- No permanent user accounts, prompt history, project library or saved videos in the MVP.
+- No permanent storage of uploads, scripts, images, audio or generated videos.
+- Temporary processing data is deleted after delivery or on failure, cancellation or expiry.
+- Minimal job state and download tokens expire automatically.
+- The service must show/limit estimated generation cost before starting.
+- External AI provider data retention must be reviewed and disclosed; Narova cannot promise deletion inside a provider's systems.
+
+## Delivery snapshot
+
 - [x] Phase 0: product direction, architecture and documentation.
 - [x] Phase 1 foundation: frontend/backend skeleton, CI and initial tests.
-- [x] Frontend deployment: GitHub Pages deployment verified on 2027-01-01.
-- [x] Platform decision: Render for API/worker and Neon for PostgreSQL.
-- [ ] Phase 2: Neon database connection, schema migrations, authentication and project CRUD.
-- [ ] Render API deployment and health verification remain outstanding.
+- [x] GitHub Pages frontend deployment verified.
+- [x] Render API deployment and `/health` verification.
+- [x] User confirmed no permanent storage/library/history.
+- [ ] Phase 2: temporary job lifecycle, queue, limits and cleanup.
+- [ ] Phase 3: LLM prompt-to-script/storyboard adapter.
+- [ ] Phase 4: real video-generation provider integration.
+- [ ] Phase 5: FFmpeg composition, download and deletion verification.
+- [ ] Phase 6: cost controls, abuse protection and production hardening.
 
-## MVP (P0)
-1. Public landing page, authentication and dashboard.
-2. Create a project from a text prompt.
-3. Generate structured script and scene plan through a replaceable LLM adapter.
-4. Edit and save script and scene descriptions.
-5. Generate or upload scene images through an image-provider adapter.
-6. Generate narration through a TTS adapter.
-7. Add captions and optional background audio.
-8. Assemble preview/export with FFmpeg.
-9. Store project and asset metadata.
-10. Track asynchronous job state and progress.
-11. Download completed MP4.
+## MVP workflow
 
-## Later scope
-P1: text/image-to-video providers, voice/language choices, scene regeneration, timeline editing, transitions and brand presets.
-P2: quotas, subscriptions after costs are measured, teams, templates, asset library, admin and operational metrics.
+1. User enters a text prompt and selects duration, aspect ratio and quality.
+2. API validates the request, estimates cost and creates a short-lived job token.
+3. Worker asks an LLM to produce a compact script and scene plan.
+4. Video provider generates moving scenes (text-to-video or image-to-video).
+5. Optional TTS/audio provider creates narration or sound if needed.
+6. FFmpeg assembles the scenes, audio and captions into a final MP4.
+7. User downloads the MP4 through an expiring endpoint.
+8. Narova deletes all inputs, intermediate files, output files and job state.
+
+## AI provider strategy
+
+### LLM (planning, not video rendering)
+- Start with a free-tier text model for development, such as a suitable Gemini Flash free-tier model or OpenRouter free model.
+- Keep an LLM adapter so model IDs can change without rewriting the app.
+- LLM usage is usually a much smaller cost than video generation.
+- Free API quotas are rate-limited and may change; don't make production availability depend on a free tier.
+
+### Real video generation
+- Integrate one provider first, behind a common interface.
+- Evaluate quality using the same fixed prompts, shot types and output settings.
+- Compare realism, motion consistency, prompt adherence, duration, resolution, native audio, watermarking, API availability, commercial rights, data policy and price.
+- Keep a second provider as a fallback only after the first path works end-to-end.
+- Don't describe slideshow/image-pan output as full text-to-video generation.
+
+### Video composition
+- Use FFmpeg for clip sequencing, transitions, subtitles, voice and sound mixing.
+- Do not generate every pixel locally on Render; use an external video model API.
+- Do not promise unlimited/free generation.
+
+## Cost-control design
+
+- Display an estimate before generation.
+- Set maximum duration, resolution and scene count per request.
+- Set a hard per-job and daily provider-spend ceiling.
+- Limit retries; require a new user action before expensive regeneration.
+- Record only transient usage totals while a job is active; do not retain user content.
+- Measure real provider costs before adding subscriptions or public quotas.
+
+## Temporary data lifecycle
+
+- Job state: short TTL, no permanent database row.
+- Worker files: isolated temporary directory per job.
+- Output: stream to the user where possible; otherwise use temporary storage with a short expiry.
+- Delete on download, failure, cancellation and timeout.
+- Run periodic orphan cleanup and cleanup after worker restart.
+- Make deletion idempotent and test every exit path.
+- Avoid raw prompt/media logging.
 
 ## Architecture
-- Frontend: React + TypeScript + Vite, static deployment on GitHub Pages.
-- Backend: Python + FastAPI on Render.
-- Database: Neon PostgreSQL, accessed through SQLAlchemy 2 and Alembic migrations.
-- Database connections: pooled URL for runtime queries; direct/unpooled URL for migrations.
-- Authentication: implement and validate identity/session tokens server-side; finalize the concrete auth approach in Phase 2.
-- Media: object storage provider to be selected behind a storage abstraction; use short-lived signed URLs.
-- Rendering: FFmpeg/ffprobe.
-- Long-running work: separate Render background worker, never render inside ordinary API request handlers.
-- AI: provider-agnostic adapters for LLM, image, TTS and optional video provider.
-- GPU-heavy inference: dedicated GPU provider/service, not a standard Render web service.
 
-## Job flow
-Prompt submission creates project/job records. Worker generates script and storyboard. User reviews and approves. Worker creates visual/audio assets, assembles video, uploads output and updates status. Jobs must be resumable or fail with actionable errors; use bounded retries, timeouts and idempotency.
-
-## Initial data model
-- users/profiles: application identity and preferences.
-- projects: owner, title, prompt, status, aspect ratio, language, timestamps.
-- scenes: project, sequence, narration, visual prompt, duration, status.
-- assets: owner/project/scene, kind, storage key, MIME type, size and metadata.
-- jobs: project, type, status, progress, safe error summary and timestamps.
-- generations: job, provider/model, metadata and usage/cost fields when available.
-
-Use UUIDs, foreign keys, indexes and database-enforced ownership constraints where appropriate. The API must authorize every resource operation; never trust a client-supplied owner ID.
-
-## Security and privacy
-Keep secrets server-side. Enforce ownership for projects, jobs and assets. Validate uploads, sanitize filenames, use signed URLs, rate-limit expensive endpoints, redact secrets from logs, disclose third-party data transfers and provide deletion workflows. Respect copyright, consent, likeness and provider terms.
-
-## Cost and reliability
-Start with deterministic mock providers and a low-cost still-image + motion + narration + captions + FFmpeg workflow. Make full AI video generation optional and explicit. Enforce job/user limits and record provider usage where available. Do not promise unlimited/free generation or guaranteed virality.
+- Frontend: React + TypeScript + Vite on GitHub Pages.
+- API: FastAPI on Render.
+- Worker: separate Render background worker for long-running jobs.
+- Queue/status: short-lived queue and TTL-backed state; no permanent project database.
+- LLM/video/TTS: provider-agnostic adapters.
+- Assembly: FFmpeg/ffprobe.
+- Temporary media: worker-local files by default; temporary object storage only if needed for reliable download.
+- Neon PostgreSQL: provisioned earlier, but not required by the no-persistence MVP. Do not use it for user media, prompts or history.
 
 ## Phases
-- Phase 0: foundation, product decisions and documentation.
-- Phase 1: runnable frontend/backend skeleton, CI and tests. Frontend Pages deployment is verified; API deployment remains pending.
-- Phase 2: Neon PostgreSQL connection, migrations, authentication and project CRUD.
-- Phase 3: LLM script/storyboard generation and editable scenes.
-- Phase 4: image/TTS adapters and asset storage.
-- Phase 5: worker, FFmpeg rendering, captions, preview and download.
-- Phase 6: optional video-generation providers.
-- Phase 7: quotas, monitoring, security review and production hardening.
 
-A phase is complete only after implementation, relevant tests, docs and verification. Never claim a test or deployment passed unless actually checked.
+- **Phase 0 — Product definition:** completed.
+- **Phase 1 — Cloud foundation:** completed (frontend Pages and Render API health verified).
+- **Phase 2 — Ephemeral job system:** queue, status token, upload validation, worker, TTL and cleanup.
+- **Phase 3 — LLM planning:** prompt normalization, script, storyboard and scene prompts.
+- **Phase 4 — Video model integration:** real video API, provider comparison and quality tests.
+- **Phase 5 — Final video delivery:** FFmpeg, download endpoint, deletion and recovery tests.
+- **Phase 6 — Launch readiness:** spend limits, rate limiting, abuse prevention, privacy disclosures and monitoring.
+
+A phase is complete only after implementation, tests, documentation and verification. Keep Narova separate from the offline long-video clipping project and Nova Market.
