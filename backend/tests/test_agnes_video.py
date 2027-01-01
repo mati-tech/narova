@@ -8,6 +8,9 @@ from app.providers.agnes_video import (
     AgnesVideoProvider,
     PaidOrUnknownModelError,
     ProviderDisabledError,
+    ProviderResponseError,
+    ProviderTimeoutError,
+    VideoTask,
     normalize_clip_duration,
 )
 from app.settings import Settings
@@ -66,10 +69,6 @@ def test_unsupported_clip_durations_are_rejected(seconds: float) -> None:
 
 
 def test_wait_for_clip_polls_until_completed(monkeypatch: pytest.MonkeyPatch) -> None:
-    import asyncio
-
-    from app.providers.agnes_video import VideoTask
-
     provider = AgnesVideoProvider(make_settings())
     responses = iter(
         [
@@ -95,8 +94,6 @@ def test_wait_for_clip_polls_until_completed(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_wait_for_clip_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.providers.agnes_video import ProviderTimeoutError
-
     provider = AgnesVideoProvider(make_settings())
 
     async def slow_get_clip(video_id: str):
@@ -110,8 +107,6 @@ def test_wait_for_clip_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_get_clip_rejects_completed_task_without_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.providers.agnes_video import ProviderResponseError
-
     provider = AgnesVideoProvider(make_settings())
 
     class Response:
