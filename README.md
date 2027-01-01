@@ -31,15 +31,16 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 ## Current implementation
 
 - Responsive React + TypeScript + Vite landing page.
-- FastAPI backend foundation with health/readiness endpoints.
+- FastAPI backend foundation with health/readiness and provider status endpoints.
 - GitHub Pages frontend and Render API foundation deployed.
 - Agnes Video 2.5 Flash adapter scaffolded with asynchronous create/poll API calls.
 - Provider generation is **locked OFF** in Render until the exact model/API-key entitlement is confirmed as $0.
-- Process-local ephemeral job store: prompt validation, queued/processing/terminal transitions, cancellation, prompt clearing on terminal states and TTL cleanup.
-- Backend tests cover provider gates, clip durations and ephemeral job lifecycle behavior; latest CI passed Ruff and pytest.
-- Public job status serialization excludes the private prompt.
+- Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
+- Job API contract added: create/status/cancel routes, validation, safe public status schema and structured errors.
+- Job creation intentionally returns HTTP 503 until the execution pipeline is genuinely ready; it does not create a fake queued job or call an external provider.
+- Automated tests cover provider gates, clip durations, ephemeral job lifecycle and job API safety. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
-The ephemeral job store is a backend foundation only (latest source commit `45e1991`). Job HTTP routes, a real execution worker, storyboard generation, 30-second composition, temporary delivery and frontend integration are still pending. The in-memory store is not durable and jobs are not guaranteed to survive a Render restart.
+The job store is in-memory and not durable. Its state is lost on a Render restart. Job creation remains disabled until bounded execution, delivery and cleanup are implemented.
 
 ## Provider plan and billing safety
 
@@ -50,6 +51,17 @@ The ephemeral job store is a backend foundation only (latest source commit `45e1
 - **Assembly:** FFmpeg/ffprobe for joining clips, audio and captions into a 30-second MP4.
 
 A 30-second result requires multiple clips because Flash accepts at most 12 seconds per request. Free/default API limits may be dynamic; there is no verified guaranteed daily allowance yet.
+
+## API contract
+
+- `GET /health`: API process health.
+- `GET /ready`: distinguishes API availability from generation readiness.
+- `GET /providers/status`: reports the Agnes zero-cost safety gate.
+- `POST /jobs`: validates a prompt, but currently fails closed with `503 generation_pipeline_unavailable`; no job is created.
+- `GET /jobs/{job_id}`: returns short-lived job metadata without the prompt.
+- `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
+
+The job routes are a contract and lifecycle foundation, not a claim that video generation is operational.
 
 ## Architecture and hosting
 
