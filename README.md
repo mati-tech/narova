@@ -2,7 +2,17 @@
 
 **Turn your ideas into videos. Get the finished video. Nothing is kept.**
 
-Narova is a cloud AI video-generation service in development. A user submits an idea or prompt, Narova plans and generates the video, returns a downloadable MP4, then deletes the user's inputs, intermediate assets and output. It is not intended to be a permanent video library or project-management product.
+Narova is a cloud AI video-generation service in development. A user submits an idea or prompt, Narova plans and generates a 30-second video, returns a downloadable MP4, then deletes Narova-controlled temporary inputs, intermediate assets and output.
+
+## Current target
+
+- 30-second finished video.
+- Maximum quality available from a genuinely free model.
+- Strict AI generation budget: **$0 per video**.
+- No paid fallback, automatic credit purchase or hidden billing.
+- No permanent user accounts, prompt history, project library or saved media.
+
+Maximum quality is a goal within the free quota/model limits, not a promise that free models match premium commercial services.
 
 ## Live preview
 
@@ -15,8 +25,8 @@ Narova is a cloud AI video-generation service in development. A user submits an 
 2. No permanent accounts, project history, media library or saved prompts in the MVP.
 3. Temporary processing data exists only while a job is running or the user is downloading the result.
 4. Automatic cleanup on success, failure, cancellation and timeout.
-5. Provider-agnostic AI adapters so video models can be replaced as quality and pricing change.
-6. Show estimated generation cost/credits before starting; enforce a hard spend limit.
+5. Provider-agnostic AI adapters.
+6. Hard-zero generation cost: reject paid models and unknown/unverified billing; never silently fall back to a paid provider.
 
 ## Current implementation
 
@@ -27,20 +37,26 @@ Narova is a cloud AI video-generation service in development. A user submits an 
 
 The prompt form is currently a frontend placeholder. Video generation, job handling, temporary delivery and deletion are not implemented yet.
 
-## Architecture
+## Provider plan
 
-- **Frontend:** React + TypeScript + Vite on GitHub Pages.
-- **API and worker:** Python + FastAPI and a separate Render background worker.
-- **LLM:** provider adapter for prompt understanding, script writing and scene planning.
-- **Video generation:** provider adapter for real text-to-video/image-to-video models.
-- **Assembly:** FFmpeg/ffprobe for joining scenes, audio, subtitles and final MP4.
-- **Job state:** short-lived queue/status data with TTL; no permanent application records.
-- **Media:** worker-local temporary files by default; temporary object storage only if required for large-file delivery.
-- **Database:** not required for the no-persistence MVP. A Neon project was provisioned earlier but should not be used to store user or generation data.
+- **LLM:** a free-tier text model for prompt understanding, script writing and scene planning.
+- **Video candidate:** Agnes AI free/default video access, but only after verifying that the exact model/API call has zero charge and usable quota.
+- **Paid Agnes models:** Agnes Video 2.5 is excluded from the $0 configuration because its published API pricing is paid.
+- **Manual benchmark:** Google Flow offers daily consumer credits, but this is not a Narova API integration entitlement.
+- **Open-weight alternative:** Wan models can be self-hosted, but need GPU compute; only consider a genuinely free GPU runtime.
+- **Assembly:** FFmpeg/ffprobe for joining short clips, audio and captions into a 30-second MP4.
+
+## Architecture and hosting
+
+- Frontend: React + TypeScript + Vite on GitHub Pages.
+- API: FastAPI on existing Render free web service, subject to sleep and resource limits.
+- Long-running generation: prototype carefully within verified free hosting limits; do not assume Render background workers or queue services are free.
+- No persistent database or permanent media bucket is required.
+- Temporary files only; use expiring job state and download access.
 
 ## Temporary processing and deletion
 
-The worker may temporarily hold inputs and intermediate files to complete a generation. These are not retained as user content. The service must delete them after delivery or when a job fails, is cancelled or expires. Temporary job records and download access must expire automatically. Provider-side retention is governed by each AI provider's terms and must be disclosed separately.
+The service may temporarily process prompts, provider results and intermediate files. It must delete Narova-controlled data after delivery or when a job fails, is cancelled or expires. Provider-side retention is governed by each AI provider's terms and must be disclosed separately.
 
 ## Project tracking
 
@@ -54,6 +70,7 @@ The worker may temporarily hold inputs and intermediate files to complete a gene
 
 - Group related work into meaningful commits.
 - Keep secrets server-side and out of browser bundles.
+- Enforce a $0 hard spend ceiling in code and configuration.
 - Test actual deletion paths, not just successful generation.
-- Do not promise unlimited/free generation or guaranteed virality.
+- Do not promise unlimited generation, premium quality from free models or guaranteed virality.
 - Never claim a deployment, integration or test succeeded without verifying it.
