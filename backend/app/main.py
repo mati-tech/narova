@@ -99,6 +99,15 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def disable_response_caching(request, call_next):
+    """Keep ephemeral job metadata and provider readiness out of browser caches."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+
 @app.get("/", tags=["system"])
 async def root() -> dict[str, str]:
     return {"name": "Narova API", "status": "online", "docs": "/docs"}
