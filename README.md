@@ -47,7 +47,8 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Job API contract added: create/status/cancel routes, validation, safe public status schema and structured errors.
 - Automated tests cover path traversal, SSRF protections, file-size limits, provider polling, storyboard orchestration, MP4 assembly, artifact expiry and download cleanup.
 - Bounded in-process job executor is wired to the full media pipeline: one active job, one queued job, progress updates, 25-minute timeout, cancellation and sanitized failures.
-- First real 30-second integration attempt reached Agnes but failed with HTTP 401 (API key rejected); no video was generated. The executor now reports safe, actionable provider error codes.
+- First real 30-second integration attempt reached Agnes but failed with HTTP 401 (API key rejected); no video was generated. The executor and frontend now report safe, actionable provider error codes.
+- Frontend provider-error messaging passed the TypeScript/Vite build and GitHub Pages deployment.
 - Job creation returns HTTP 503 while the verified-free provider gate is off; it creates no job and makes no provider request. Once the exact Agnes Flash $0 entitlement is confirmed, the API can accept real jobs without another architecture change.
 - Automated tests cover provider gates, clip durations, storyboard planning, sequential generation, secure downloads, ephemeral job lifecycle, artifact delivery and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
