@@ -81,3 +81,5 @@ def test_readiness_reports_generation_is_not_ready() -> None:
     response = make_client().get("/ready")
     assert response.status_code == 200
     assert response.json()["generation"] is False
+    assert isinstance(response.json()["media_tools"]["ffmpeg"], bool)
+    assert isinstance(response.json()["media_tools"]["ffprobe"], bool)
