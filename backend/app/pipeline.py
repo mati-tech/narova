@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
+from app.downloader import download_video_clip
+from app.media import MAX_INPUT_BYTES, MAX_OUTPUT_BYTES, assemble_video
 from app.providers.agnes_video import VideoTask
 from app.storyboard import Storyboard, build_storyboard
+from app.workspaces import TemporaryWorkspace
 
 
 class VideoProvider(Protocol):
@@ -85,3 +89,72 @@ async def generate_storyboard_clips(
     if len(generated) != len(storyboard.scenes):
         raise VideoPipelineError("The storyboard did not produce all required clips.")
     return GeneratedStoryboard(storyboard=storyboard, scenes=tuple(generated))
+
+
+
+@dataclass(frozen=True)
+class GeneratedVideoFile:
+    storyboard: Storyboard
+    scenes: tuple[GeneratedScene, ...]
+    output_path: Path
+
+
+async def generate_video_file(
+    prompt: str,
+    *,
+    provider: VideoProvider,
+    workspace: TemporaryWorkspace,
+    aspect_ratio: str = "16:9",
+    on_scene_complete: Callable[[int, int], None] | None = None,
+) -> GeneratedVideoFile:
+    """Generate, download and assemble a 30-second MP4 in one job workspace.
+
+    On failure or cancellation, all Narova-controlled job files are removed.
+    On success, the caller owns the workspace and must delete it after delivery
+    or when the short download TTL expires.
+    """
+    try:
+        generated = await generate_storyboard_clips(
+            prompt,
+            provider=provider,
+            aspect_ratio=aspect_ratio,
+            on_scene_complete=on_scene_complete,
+        )
+        clip_paths: list[Path] = []
+        for scene in generated.scenes:
+            destination = workspace.child(f"scene-{scene.index:02d}.mp4")
+            clip_paths.append(
+                await download_video_clip(
+                    scene.result_url,
+                    destination,
+                    workspace.path,
+                )
+            )
+        workspace.enforce_size_limit(MAX_INPUT_BYTES)
+        output_path = workspace.child("final.mp4")
+        assembly_task = asyncio.create_task(
+            asyncio.to_thread(
+                assemble_video,
+                clip_paths,
+                output_path,
+                workspace.path,
+                aspect_ratio,
+            )
+        )
+        try:
+            assembled_path = await asyncio.shield(assembly_task)
+        except asyncio.CancelledError:
+            try:
+                await asyncio.shield(assembly_task)
+            except Exception:
+                pass
+            raise
+        workspace.enforce_size_limit(MAX_INPUT_BYTES + MAX_OUTPUT_BYTES)
+        return GeneratedVideoFile(
+            storyboard=generated.storyboard,
+            scenes=generated.scenes,
+            output_path=assembled_path,
+        )
+    except BaseException:
+        workspace.cleanup()
+        raise
