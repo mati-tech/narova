@@ -6,7 +6,7 @@ import pytest
 from app.artifacts import EphemeralArtifactStore
 from app.executor import JobExecutor, JobQueueFullError
 from app.jobs import EphemeralJobStore
-from app.pipeline import GeneratedScene, GeneratedStoryboard
+from app.pipeline import GeneratedScene, GeneratedVideoFile
 from app.providers.agnes_video import ProviderDisabledError
 from app.storyboard import build_storyboard
 from app.workspaces import TemporaryWorkspace
@@ -23,8 +23,6 @@ class FakeProvider:
 
 
 def completed_result(workspace: TemporaryWorkspace) -> GeneratedVideoFile:
-    from app.pipeline import GeneratedVideoFile
-
     output = workspace.child("final.mp4")
     output.write_bytes(b"finished-video")
     plan = build_storyboard("A cinematic scene")
@@ -82,7 +80,7 @@ def test_executor_fails_closed_before_creating_a_job(tmp_path: Path) -> None:
     )
     with pytest.raises(ProviderDisabledError):
         asyncio.run(executor.submit("A cinematic scene"))
-    assert store.cleanup_expired() == 0
+    assert store._jobs == {}
 
 
 def test_executor_rejects_queue_overflow(tmp_path: Path) -> None:
@@ -90,8 +88,6 @@ def test_executor_rejects_queue_overflow(tmp_path: Path) -> None:
     artifacts = EphemeralArtifactStore()
     provider = FakeProvider()
     started = asyncio.Event()
-    release = asyncio.Event()
-
     async def waiting_pipeline(prompt, *, provider, workspace, aspect_ratio, on_scene_complete):
         started.set()
         await release.wait()
