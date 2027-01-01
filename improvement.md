@@ -2,53 +2,55 @@
 
 This backlog tracks the cloud-based text/story-to-video product. It does not include the separate offline long-video clipping application.
 
-## P0 — Foundation and MVP
+## P0 — Zero-budget MVP
 
 ### Completed
 - [x] React + TypeScript + Vite frontend shell and responsive landing page.
 - [x] FastAPI backend with health/readiness endpoints and environment-based CORS.
 - [x] Backend lint/test configuration and health tests.
-- [x] Backend CI workflow; hosted checks passed on commit `63e12ab`.
-- [x] Render Blueprint for the API service.
-- [x] Fix initial frontend TypeScript and backend Ruff failures.
-- [x] Frontend typecheck and production build passed.
-- [x] GitHub Pages deployment verified successfully (workflow run [#53107686047](https://github.com/mati-tech/narova/actions/runs/53107686047)).
-- [x] Select Render for the API/worker platform and Neon for PostgreSQL.
-- [x] Keep project status, architecture and delivery notes in Markdown.
+- [x] Backend CI and GitHub Pages deployment foundation.
+- [x] Render API deployed and health endpoint verified.
+- [x] No-permanent-storage product decision documented.
+- [x] Generation target fixed: 30 seconds, maximum available free quality, $0.00 AI budget.
+- [x] Paid fallback, paid model IDs and unknown-price routes prohibited in architecture.
 
-### Next — platform foundation
-- [ ] Generate and commit `frontend/package-lock.json`; switch CI to `npm ci`.
-- [ ] Create a dedicated Neon project for Narova.
-- [ ] Configure pooled runtime and direct migration connection strings in Render secrets.
-- [ ] Design PostgreSQL schema and Alembic migrations.
-- [ ] Implement authentication and owner-scoped project CRUD with tests.
-- [ ] Deploy the FastAPI service to Render and verify `/health`.
-- [ ] Configure environment variables and CORS for the deployed frontend/API.
-- [ ] Select object storage and implement the storage adapter.
-- [ ] Add dashboard and project creation flow; connect the prompt form to the API.
+### Next — provider validation (do before writing provider integration)
+- [ ] Create/verify an Agnes AI account and API key with no paid subscription or payment method.
+- [ ] Confirm the exact free video model ID, endpoint, quota, request limits and whether the API actually returns video at $0.
+- [ ] Confirm commercial-use license/terms, watermarking, content moderation and provider data-retention policy.
+- [ ] Run one manual 5–8 second API test and verify dashboard usage/balance does not decrease paid credits.
+- [ ] Record verified provider contract and date in docs; do not rely on third-party README claims.
+- [ ] If no reliable free video API entitlement exists, stop and present alternatives; do not enable paid billing.
 
-### Video creation workflow
-- [ ] Script/storyboard interface and provider abstraction.
-- [ ] Structured LLM output validation and editable scene persistence.
-- [ ] Scene image generation/upload and asset storage.
-- [ ] TTS narration and audio asset management.
-- [ ] Background job abstraction, status transitions and progress UI.
-- [ ] FFmpeg rendering using synthetic fixtures.
-- [ ] Preview, export and secure download flow.
+### P1 — Free generation pipeline
+- [ ] Implement provider interface and Agnes adapter with strict model allowlist.
+- [ ] Add tests proving paid/unknown-price models are rejected before outbound API calls.
+- [ ] Implement free LLM adapter for prompt expansion and structured scene plan.
+- [ ] Design 30-second scene segmentation based on verified free model clip-length limits.
+- [ ] Implement short-lived job state, progress, timeouts and quota-aware admission.
+- [ ] Generate real video clips and assemble with FFmpeg.
+- [ ] Add free TTS only if its API/terms/limits are verified as $0; otherwise use generated/native audio or no narration.
+- [ ] Implement temporary download and deterministic deletion after delivery/failure/expiry.
+- [ ] Add tests for success, failure, cancellation, timeout, provider quota exhaustion and restart cleanup.
 
-## P1 — Generation quality
-- [ ] Real LLM adapters with schema validation and bounded retries.
-- [ ] Image generation adapter.
-- [ ] Text-to-speech adapter.
-- [ ] Caption styling and subtitle generation.
-- [ ] Transitions, audio mixing and aspect-ratio presets.
-- [ ] Optional image-to-video/text-to-video adapter.
-- [ ] Usage and cost tracking.
+### P2 — Quality and reliability
+- [ ] Evaluate fixed prompts across cinematic, product, human, nature/action and animation scenarios.
+- [ ] Measure motion coherence, prompt adherence, consistency, artifacts, resolution, audio and completion time.
+- [ ] Add scene continuity prompts and controlled transitions.
+- [ ] Cap concurrency, scene count, retries, input size and job duration.
+- [ ] Add abuse protection and rate limiting without paid dependencies.
+- [ ] Document provider retention and disclose external processing.
 
-## P2 — SaaS readiness
-- [ ] Quotas and abuse protection.
-- [ ] Billing after generation economics are measured.
-- [ ] Admin observability and operational metrics.
-- [ ] Data export and project deletion.
-- [ ] Team/workspace support if validated.
-- [ ] Security, privacy and provider data-transfer review.
+### P3 — Future only if budget changes
+- [ ] Paid video provider adapters.
+- [ ] Paid GPU inference for Wan/open-weight models.
+- [ ] Persistent job queue/background worker infrastructure.
+- [ ] Higher-volume hosting and commercial launch capacity.
+
+## Product invariants
+- 30-second final video.
+- Maximum quality available within verified free model access.
+- $0.00 generation cost; paid or unknown pricing fails closed.
+- No permanent user media, prompt history or project library.
+- Generate → deliver → delete.
+- Never claim a still-image slideshow is a real generated video.
