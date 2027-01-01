@@ -21,3 +21,10 @@ def test_readiness_discloses_unconfigured_dependencies() -> None:
     response = client.get("/ready")
     assert response.status_code == 200
     assert response.json()["checks"] == "provider_or_media_tools_unavailable"
+
+
+def test_ephemeral_api_responses_are_not_cached() -> None:
+    response = client.get("/providers/status")
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store, private"
+    assert response.headers["pragma"] == "no-cache"
