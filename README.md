@@ -32,13 +32,13 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 
 - Responsive React + TypeScript + Vite landing page.
 - FastAPI backend foundation with health/readiness endpoints.
-- GitHub Pages frontend deployment verified successful.
-- Render API service live; latest documented deployment is commit `83c372c`.
+- GitHub Pages frontend and Render API foundation deployed.
 - Agnes Video 2.5 Flash adapter scaffolded with asynchronous create/poll API calls.
 - Provider generation is **locked OFF** in Render until the exact model/API-key entitlement is confirmed as $0.
-- Unit tests cover provider gates and supported clip durations.
+- Process-local ephemeral job store: prompt validation, queued/processing/terminal transitions, cancellation, prompt clearing on terminal states and TTL cleanup.
+- Backend tests cover provider gates, clip durations and ephemeral job lifecycle behavior.
 
-The frontend prompt form remains a placeholder. End-to-end job handling, storyboard generation, 30-second composition, temporary delivery and deletion are not yet implemented.
+The ephemeral job store is a backend foundation only. Job HTTP routes, a real execution worker, storyboard generation, 30-second composition, temporary delivery and frontend integration are still pending. The in-memory store is not durable and jobs are not guaranteed to survive a Render restart.
 
 ## Provider plan and billing safety
 
