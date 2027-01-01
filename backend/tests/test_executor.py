@@ -1,6 +1,7 @@
 import asyncio
 from pathlib import Path
 
+import httpx
 import pytest
 
 from app.artifacts import EphemeralArtifactStore
@@ -186,3 +187,29 @@ def test_executor_failure_clears_prompt_and_workspace(tmp_path: Path) -> None:
     assert result.error_code == "generation_failed"
     assert result.prompt is None
     assert not list((tmp_path / "narova").glob(f"job-{job_id}-*"))
+
+
+
+@pytest.mark.parametrize(
+    ("status_code", "expected"),
+    [
+        (400, "provider_request_rejected"),
+        (401, "provider_authentication_failed"),
+        (402, "provider_insufficient_quota"),
+        (404, "provider_model_or_endpoint_not_found"),
+        (429, "provider_rate_limited"),
+        (503, "provider_temporarily_unavailable"),
+    ],
+)
+def test_executor_classifies_provider_http_failures(
+    status_code: int,
+    expected: str,
+) -> None:
+    request = httpx.Request("POST", "https://provider.example/v1/videos")
+    response = httpx.Response(status_code, request=request)
+    error = httpx.HTTPStatusError(
+        "provider error body must not be persisted",
+        request=request,
+        response=response,
+    )
+    assert JobExecutor._classify_failure(error) == expected
