@@ -14,7 +14,7 @@
 - [x] Add secure temporary workspace foundation with path validation, symlink checks, size accounting and deterministic cleanup tests.
 - [x] Verify backend CI: Ruff and pytest passed (58 tests), including workspace and media safety tests.
 - [x] Implement bounded FFmpeg/ffprobe assembly for 30-second 720P MP4 output.
-- [x] Add FFmpeg system package to the Render backend build configuration.
+- [x] Confirm FFmpeg and ffprobe are included in Render's native runtime.
 - [ ] Implement a bounded background execution path compatible with free hosting limits and process restarts.
 - [ ] Wire workspace cleanup into every execution exit path and verify orphan cleanup after process restarts.
 - [ ] Verify exact Agnes Flash model pricing, entitlement and remaining quota in the account console without submitting a generation request.
@@ -22,7 +22,7 @@
 - [ ] Implement quota-safe multi-clip generation for 30 seconds, only after video billing is verified.
 - [x] Implement FFmpeg MP4 assembly.
 - [ ] Connect assembly to the real executor and provide expiring download.
-- [ ] Verify Render FFmpeg installation and deployed API health.
+- [ ] Verify `/ready` reports FFmpeg and ffprobe available in the deployed service.
 - [ ] Connect frontend prompt/progress/download flow to the API only after real job execution is ready.
 - [ ] Test deterministic deletion across every exit path.
 - [ ] Run a real short video API test only after explicit $0 account verification.
