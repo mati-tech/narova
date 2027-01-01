@@ -1,0 +1,182 @@
+"""Safe FFmpeg assembly for short generated clips."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+MAX_CLIPS = 10
+MAX_INPUT_BYTES = 200 * 1024 * 1024
+MAX_OUTPUT_BYTES = 250 * 1024 * 1024
+OUTPUT_SECONDS = 30
+OUTPUT_WIDTH = 1280
+OUTPUT_HEIGHT = 720
+PROBE_TIMEOUT_SECONDS = 20
+ASSEMBLY_TIMEOUT_SECONDS = 180
+
+
+class MediaToolError(RuntimeError):
+    """Raised when media validation, probing or assembly fails."""
+
+
+@dataclass(frozen=True)
+class MediaInfo:
+    duration_seconds: float
+    has_video: bool
+    has_audio: bool
+
+
+def _run(command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(
+            command,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except FileNotFoundError as exc:
+        raise MediaToolError(
+            "FFmpeg tools are not installed on this server."
+        ) from exc
+    except subprocess.TimeoutExpired as exc:
+        raise MediaToolError("Media processing exceeded its time limit.") from exc
+    except subprocess.CalledProcessError as exc:
+        raise MediaToolError("Media processing failed.") from exc
+
+
+def probe_media(path: Path) -> MediaInfo:
+    """Read duration and stream types using ffprobe without a shell."""
+    if path.is_symlink() or not path.is_file():
+        raise MediaToolError("A clip is missing or is not a regular file.")
+    result = _run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-show_entries",
+            "stream=codec_type",
+            "-of",
+            "json",
+            str(path),
+        ],
+        PROBE_TIMEOUT_SECONDS,
+    )
+    try:
+        payload: dict[str, Any] = json.loads(result.stdout)
+        duration = float(payload["format"]["duration"])
+        streams = payload.get("streams", [])
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise MediaToolError("FFprobe returned invalid media metadata.") from exc
+    if duration <= 0:
+        raise MediaToolError("A clip has an invalid duration.")
+    stream_types = {item.get("codec_type") for item in streams}
+    return MediaInfo(
+        duration_seconds=duration,
+        has_video="video" in stream_types,
+        has_audio="audio" in stream_types,
+    )
+
+
+def _validate_clip_paths(clips: list[Path], workspace: Path) -> list[Path]:
+    if not 1 <= len(clips) <= MAX_CLIPS:
+        raise MediaToolError(f"A video must contain 1–{MAX_CLIPS} clips.")
+    workspace_real = workspace.resolve(strict=True)
+    validated: list[Path] = []
+    total_bytes = 0
+    for clip in clips:
+        if clip.is_symlink() or not clip.is_file():
+            raise MediaToolError("A clip is missing or is not a regular file.")
+        resolved = clip.resolve(strict=True)
+        if resolved.parent != workspace_real:
+            raise MediaToolError("Clip files must be direct children of the job workspace.")
+        if clip.suffix.lower() not in {".mp4", ".mov", ".mkv", ".webm"}:
+            raise MediaToolError("A clip has an unsupported file extension.")
+        total_bytes += clip.stat().st_size
+        validated.append(clip)
+    if total_bytes > MAX_INPUT_BYTES:
+        raise MediaToolError("Generated clips exceed the temporary input size limit.")
+    return validated
+
+
+def assemble_video(
+    clips: list[Path],
+    output: Path,
+    workspace: Path,
+) -> Path:
+    """Assemble clips into a 30-second 720p MP4, enforcing strict resource bounds.
+
+    The caller owns workspace cleanup and must call it from a finally block.
+    """
+    validated = _validate_clip_paths(clips, workspace)
+    if output.is_symlink() or output.parent.resolve(strict=True) != workspace.resolve(strict=True):
+        raise MediaToolError("Output must be a direct child of the job workspace.")
+    if output.suffix.lower() != ".mp4":
+        raise MediaToolError("The final output must use the MP4 extension.")
+
+    media = [probe_media(clip) for clip in validated]
+    if any(not item.has_video for item in media):
+        raise MediaToolError("Every generated clip must contain a video stream.")
+    if len({item.has_audio for item in media}) != 1:
+        raise MediaToolError("Generated clips must have consistent audio streams.")
+    total_duration = sum(item.duration_seconds for item in media)
+    if total_duration < OUTPUT_SECONDS:
+        raise MediaToolError("Generated clips do not provide 30 seconds of video.")
+
+    manifest = workspace / "concat-list.txt"
+    manifest.write_text(
+        "".join(f"file '{clip.name}'\n" for clip in validated),
+        encoding="utf-8",
+    )
+    command = [
+        "ffmpeg",
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "1",
+        "-i",
+        manifest.name,
+        "-t",
+        str(OUTPUT_SECONDS),
+        "-map",
+        "0:v:0",
+        "-vf",
+        (
+            f"scale={OUTPUT_WIDTH}:{OUTPUT_HEIGHT}:force_original_aspect_ratio=decrease,"
+            f"pad={OUTPUT_WIDTH}:{OUTPUT_HEIGHT}:(ow-iw)/2:(oh-ih)/2,"
+            "setsar=1,fps=30,format=yuv420p"
+        ),
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "20",
+    ]
+    if media[0].has_audio:
+        command.extend(["-map", "0:a:0", "-c:a", "aac", "-b:a", "128k"])
+    else:
+        command.append("-an")
+    command.extend(["-movflags", "+faststart", output.name])
+    _run(command, ASSEMBLY_TIMEOUT_SECONDS)
+
+    if not output.is_file() or output.is_symlink():
+        raise MediaToolError("FFmpeg did not create a valid output file.")
+    if output.stat().st_size > MAX_OUTPUT_BYTES:
+        output.unlink(missing_ok=True)
+        raise MediaToolError("The final video exceeds the output size limit.")
+    final_info = probe_media(output)
+    if not final_info.has_video or abs(final_info.duration_seconds - OUTPUT_SECONDS) > 0.5:
+        output.unlink(missing_ok=True)
+        raise MediaToolError("The assembled video is not a valid 30-second video.")
+    return output
