@@ -28,8 +28,9 @@
 - [x] Added FastAPI job API contract: prompt validation, status lookup, cancellation, structured 404/409 responses and safe response schema.
 - [x] Job creation fails closed with HTTP 503 while the executor is unavailable; no fake queued jobs or provider requests are created.
 - [x] Added secure per-job temporary workspace: restrictive permissions, path traversal protection, symlink checks, size accounting and idempotent cleanup.
-- [x] Latest backend CI passed Ruff and pytest: 60 tests on commit `ceb4431b`.
-- [x] Added FFmpeg/ffprobe assembly for a 30-second 720P H.264 MP4 with stream checks, safe filenames, file-size bounds and processing timeout.
+- [x] Latest backend CI passed Ruff and pytest: 72 tests on commit `47c6c284`.
+- [x] Added FFmpeg/ffprobe assembly for a 30-second H.264 MP4 with landscape, portrait and square output, stream checks, safe filenames, file-size bounds and processing timeout.
+- [x] Added a deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no LLM API cost.
 - [x] Confirmed Render's native runtime includes FFmpeg and ffprobe; no extra package installation is required.
 
 ## Provider verification — BLOCKED
@@ -73,12 +74,12 @@ References:
 
 ## Remaining — priority order
 
-- [x] Verify backend CI: Ruff and pytest passed (60 tests).
+- [x] Verify backend CI: Ruff and pytest passed (72 tests).
 - [ ] Verify the latest Render deployment reports both FFmpeg and ffprobe as available through `/ready`; the API now exposes these checks.
 - [ ] Design and implement bounded execution compatible with Render free web-service limits; concurrency cap, hard timeouts, cancellation and restart behavior.
 - [ ] Integrate the workspace manager into the executor's finally/timeout/cancellation cleanup paths.
 - [ ] Verify Agnes Flash $0 entitlement and quota in the account console without submitting a generation request.
-- [ ] Add/verify a free LLM storyboard adapter only after account-level pricing is confirmed.
+- [x] Avoid LLM charges in the MVP by adding a deterministic local storyboard planner; optional LLM enhancement remains deferred unless a $0 entitlement is verified.
 - [ ] Implement quota-safe multi-clip generation, only after video billing is verified.
 - [x] Implement the FFmpeg assembly module.
 - [ ] Connect assembly to a real job executor and add expiring MP4 delivery.
