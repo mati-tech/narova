@@ -26,13 +26,25 @@ flowchart TD
 ## Components
 
 - **Browser:** prompt input, progress and final download. It never receives provider API keys.
-- **API:** validates requests, checks zero-cost eligibility, creates a short-lived job token, coordinates generation and exposes status/download access.
+- **API:** validates requests, checks zero-cost eligibility, coordinates generation and exposes status/download access.
 - **Job state:** minimum transient status/progress only, with TTL; no durable user/project records.
 - **LLM adapter:** converts the user's idea into a structured scene plan using an available free text-model quota.
 - **Video adapter:** generates real moving scenes using only a video model/API confirmed to be free for the configured account.
 - **FFmpeg:** joins generated clips, normalizes audio, adds optional captions and exports MP4.
 - **Temporary workspace:** per-job temporary files, deleted on all exit paths.
 - **Delivery:** stream output or use temporary object storage only if required; use unguessable, expiring access.
+
+## Current API contract
+
+- `GET /health`: API process health only.
+- `GET /ready`: reports API and generation readiness separately.
+- `GET /providers/status`: reports the Agnes allowlist and explicit free-access gate.
+- `POST /jobs`: validates a prompt but returns 503 `generation_pipeline_unavailable` until the complete executor and cleanup path are ready. It must not create an orphaned queued job or call a provider.
+- `GET /jobs/{job_id}`: returns status metadata only; never returns the prompt.
+- `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
+- Job metadata is process-local, expires after 20 minutes by default and is lost on Render restart. This is a prototype lifecycle store, not durable queue infrastructure.
+
+**Important:** Job creation is intentionally disabled. The API contract is being established before execution so the service cannot pretend that generation is running when it is not. Do not mark generation ready until a bounded executor, cancellation, timeout, restart handling and cleanup have been implemented and tested.
 
 ## Locked generation profile
 
