@@ -33,19 +33,21 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Responsive React + TypeScript + Vite landing page.
 - FastAPI backend foundation with health/readiness and provider status endpoints.
 - GitHub Pages frontend and Render API foundation deployed.
-- Agnes Video 2.5 Flash adapter scaffolded with asynchronous create/poll API calls.
+- Agnes Video 2.5 Flash adapter with bounded asynchronous polling, backoff and no retry of ambiguous create requests.
 - Provider generation is **locked OFF** in Render until the exact model/API-key entitlement is confirmed as $0.
 - Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
 - Secure per-job temporary workspace with restrictive permissions, safe child paths, size-limit checks and idempotent deletion.
 - Deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no external LLM/API cost.
+- Sequential multi-clip orchestration, bounded public-HTTPS clip downloads with DNS/private-address checks, and automatic 30-second MP4 assembly.
+- Short-lived MP4 artifact registry and download endpoint: five-minute TTL, cleanup after download, periodic expiry sweep and shutdown cleanup.
 - FFmpeg/ffprobe assembly module for a 30-second H.264 MP4 in landscape, portrait or square format, with bounded clip count, input/output sizes, processing timeouts, safe filenames and stream validation.
 - Render's native runtime already provides FFmpeg and ffprobe; no extra system package or paid service is required.
 - Job API contract added: create/status/cancel routes, validation, safe public status schema and structured errors.
-- Workspace and media tests cover path traversal, symlinks, file-size limits, duration/stream validation and isolated FFmpeg execution.
+- Automated tests cover path traversal, SSRF protections, file-size limits, provider polling, storyboard orchestration, MP4 assembly, artifact expiry and download cleanup.
 - Job creation intentionally returns HTTP 503 until the execution pipeline is genuinely ready; it does not create a fake queued job or call an external provider.
-- Automated tests cover provider gates, clip durations, storyboard planning, ephemeral job lifecycle, job API safety and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
+- Automated tests cover provider gates, clip durations, storyboard planning, sequential generation, secure downloads, ephemeral job lifecycle, artifact delivery and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
-The job store is in-memory and not durable. Its state is lost on a Render restart. Job creation remains disabled until bounded execution, delivery and cleanup are implemented.
+The job store and artifact registry are process-local and not durable. Their state is lost on a Render restart. The generation, download and cleanup components are implemented, but job creation remains disabled until a bounded executor is wired into the API and the free-provider account entitlement is verified.
 
 ## Provider plan and billing safety
 
@@ -63,7 +65,8 @@ A 30-second result requires multiple clips because Flash accepts at most 12 seco
 - `GET /ready`: distinguishes API availability from generation readiness and reports whether FFmpeg/ffprobe are installed.
 - `GET /providers/status`: reports the Agnes zero-cost safety gate.
 - `POST /jobs`: validates a prompt, but currently fails closed with `503 generation_pipeline_unavailable`; no job is created.
-- `GET /jobs/{job_id}`: returns short-lived job metadata without the prompt.
+- `GET /jobs/{job_id}`: returns short-lived job metadata without the prompt, plus a download URL only when a completed artifact exists.
+- `GET /jobs/{job_id}/download`: streams the completed MP4 and deletes its workspace after delivery.
 - `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
 
 The job routes are a contract and lifecycle foundation, not a claim that video generation is operational.
