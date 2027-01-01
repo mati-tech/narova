@@ -194,3 +194,46 @@ def test_probe_media_rejects_non_finite_duration(
     monkeypatch.setattr(media, "_run", lambda command, timeout: completed)
     with pytest.raises(MediaToolError, match="invalid duration"):
         media.probe_media(clip)
+
+
+
+def test_assembly_uses_vertical_dimensions_when_requested(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = tmp_path / "job"
+    workspace.mkdir()
+    clips = [make_clip(workspace, f"clip-{i}.mp4") for i in range(3)]
+    commands: list[list[str]] = []
+
+    def run(
+        command: list[str],
+        timeout: int,
+        *,
+        cwd: Path | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        if command[0] == "ffmpeg":
+            (workspace / "final.mp4").write_bytes(b"final")
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    def probe(path: Path) -> MediaInfo:
+        return MediaInfo(30 if path.name == "final.mp4" else 10, True, False)
+
+    monkeypatch.setattr(media, "_run", run)
+    monkeypatch.setattr(media, "probe_media", probe)
+    media.assemble_video(
+        clips, workspace / "final.mp4", workspace, aspect_ratio="9:16"
+    )
+    vf = commands[0][commands[0].index("-vf") + 1]
+    assert "scale=720:1280" in vf
+    assert "pad=720:1280" in vf
+
+
+def test_assembly_rejects_unsupported_aspect_ratio(tmp_path: Path) -> None:
+    workspace = tmp_path / "job"
+    workspace.mkdir()
+    clip = make_clip(workspace)
+    with pytest.raises(MediaToolError, match="aspect ratio"):
+        media.assemble_video(
+            [clip], workspace / "final.mp4", workspace, aspect_ratio="4:3"
+        )
