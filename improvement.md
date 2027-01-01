@@ -12,13 +12,17 @@
 - [x] Add job create/status/cancel API contract and safe public response schemas.
 - [x] Make job creation fail closed with HTTP 503 until a real executor is ready; no fake queued jobs or provider calls.
 - [x] Add secure temporary workspace foundation with path validation, symlink checks, size accounting and deterministic cleanup tests.
-- [x] Verify backend CI: Ruff and pytest passed (46 tests), including workspace safety tests.
+- [x] Verify backend CI: Ruff and pytest passed (58 tests), including workspace and media safety tests.
+- [x] Implement bounded FFmpeg/ffprobe assembly for 30-second 720P MP4 output.
+- [x] Add FFmpeg system package to the Render backend build configuration.
 - [ ] Implement a bounded background execution path compatible with free hosting limits and process restarts.
 - [ ] Wire workspace cleanup into every execution exit path and verify orphan cleanup after process restarts.
 - [ ] Verify exact Agnes Flash model pricing, entitlement and remaining quota in the account console without submitting a generation request.
 - [ ] Confirm the free LLM model and account-level zero-cost entitlement.
 - [ ] Implement quota-safe multi-clip generation for 30 seconds, only after video billing is verified.
-- [ ] Assemble MP4 with FFmpeg and provide expiring download.
+- [x] Implement FFmpeg MP4 assembly.
+- [ ] Connect assembly to the real executor and provide expiring download.
+- [ ] Verify Render FFmpeg installation and deployed API health.
 - [ ] Connect frontend prompt/progress/download flow to the API only after real job execution is ready.
 - [ ] Test deterministic deletion across every exit path.
 - [ ] Run a real short video API test only after explicit $0 account verification.
