@@ -7,12 +7,12 @@ Narova is a cloud AI video-generation service in development. A user submits an 
 ## Current target
 
 - 30-second finished video.
-- Maximum quality available from a genuinely free model.
+- Maximum quality available from a genuinely free provider.
 - Strict AI generation budget: **$0 per video**.
 - No paid fallback, automatic credit purchase or hidden billing.
 - No permanent user accounts, prompt history, project library or saved media.
 
-Maximum quality is a goal within the free quota/model limits, not a promise that free models match premium commercial services.
+Maximum quality is a goal within free model limits, not a promise that free models match premium commercial services.
 
 ## Live preview
 
@@ -33,18 +33,22 @@ Maximum quality is a goal within the free quota/model limits, not a promise that
 - Responsive React + TypeScript + Vite landing page.
 - FastAPI backend foundation with health/readiness endpoints.
 - GitHub Pages frontend deployment verified successful.
-- Render API service live; `/health` returned HTTP 200.
+- Render API service live.
+- Agnes Video 2.5 Flash adapter updated to the current asynchronous API shape.
+- Provider is disabled until the current free-promotion entitlement is explicitly enabled in Render.
+- Unit tests cover provider gates and supported clip durations.
 
-The prompt form is currently a frontend placeholder. Video generation, job handling, temporary delivery and deletion are not implemented yet.
+The frontend prompt form remains a placeholder. End-to-end job handling, 30-second composition, temporary delivery and deletion are not yet implemented.
 
 ## Provider plan
 
-- **LLM:** a free-tier text model for prompt understanding, script writing and scene planning.
-- **Video candidate:** Agnes AI free/default video access, but only after verifying that the exact model/API call has zero charge and usable quota.
-- **Paid Agnes models:** Agnes Video 2.5 is excluded from the $0 configuration because its published API pricing is paid.
-- **Manual benchmark:** Google Flow offers daily consumer credits, but this is not a Narova API integration entitlement.
-- **Open-weight alternative:** Wan models can be self-hosted, but need GPU compute; only consider a genuinely free GPU runtime.
-- **Assembly:** FFmpeg/ffprobe for joining short clips, audio and captions into a 30-second MP4.
+- **Video candidate:** agnes-video-2.5-flash, fixed at 720P, 4–12 seconds per clip. Agnes currently documents a limited-time $0/second promotion for this model. The promotion may change, so the exact model and explicit configuration gate are mandatory.
+- **Paid Agnes Video 2.5:** excluded. Its published list price is paid.
+- **Retired Agnes Video v2.0:** do not use.
+- **LLM:** choose a free text model only after verifying its account-level pricing and quota.
+- **Assembly:** FFmpeg/ffprobe for joining clips, audio and captions into a 30-second MP4.
+
+A 30-second result requires multiple clips because Flash accepts at most 12 seconds per request. Current free/default API capacity is limited; queue availability and request limits may prevent reliable multi-clip generation.
 
 ## Architecture and hosting
 
@@ -56,7 +60,7 @@ The prompt form is currently a frontend placeholder. Video generation, job handl
 
 ## Temporary processing and deletion
 
-The service may temporarily process prompts, provider results and intermediate files. It must delete Narova-controlled data after delivery or when a job fails, is cancelled or expires. Provider-side retention is governed by each AI provider's terms and must be disclosed separately.
+The service may temporarily process prompts, provider results and intermediate assets. It must delete Narova-controlled data after delivery or when a job fails, is cancelled or expires. Provider-side retention is governed by each AI provider's terms and must be disclosed separately.
 
 ## Project tracking
 
@@ -71,6 +75,7 @@ The service may temporarily process prompts, provider results and intermediate f
 - Group related work into meaningful commits.
 - Keep secrets server-side and out of browser bundles.
 - Enforce a $0 hard spend ceiling in code and configuration.
+- Never fall back to a paid model or automatically buy credits.
 - Test actual deletion paths, not just successful generation.
 - Do not promise unlimited generation, premium quality from free models or guaranteed virality.
 - Never claim a deployment, integration or test succeeded without verifying it.
