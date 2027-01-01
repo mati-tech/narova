@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Callable
 
 from app.media import MAX_OUTPUT_BYTES
 from app.workspaces import TemporaryWorkspace
