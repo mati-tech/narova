@@ -98,3 +98,22 @@ def test_public_job_view_never_exposes_prompt() -> None:
     assert "prompt" not in public
     assert public["job_id"] == job.job_id
     assert public["status"] == "queued"
+
+
+
+def test_processing_progress_can_be_updated_without_state_transition() -> None:
+    store = EphemeralJobStore()
+    job = store.create("prompt")
+    store.update(job.job_id, status="processing", progress=10)
+    updated = store.update(job.job_id, status="processing", progress=60)
+    assert updated.status == "processing"
+    assert updated.progress == 60
+
+
+def test_terminal_job_cannot_receive_same_status_update() -> None:
+    store = EphemeralJobStore()
+    job = store.create("prompt")
+    store.update(job.job_id, status="processing", progress=100)
+    store.update(job.job_id, status="completed", progress=100)
+    with pytest.raises(InvalidJobTransitionError):
+        store.update(job.job_id, status="completed", progress=100)
