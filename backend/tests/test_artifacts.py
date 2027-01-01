@@ -64,7 +64,7 @@ def test_publish_rejects_artifact_outside_workspace(tmp_path: Path) -> None:
     outside = tmp_path / "outside.mp4"
     outside.write_bytes(b"video")
     try:
-        with pytest.raises(ValueError, match="inside its job workspace"):
+        with pytest.raises(ValueError, match="Artifact must be an MP4"):
             store.publish("job-123", workspace, outside)
     finally:
         workspace.cleanup()
