@@ -1,7 +1,7 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 3 — Media assembly and execution foundation  
+**Current phase:** Phase 4 — End-to-end media pipeline and ephemeral delivery  
 **Overall status:** Frontend and Render API deployed. Job API contract is in place but job creation remains disabled. Agnes video generation is locked OFF pending account-level zero-cost verification.
 
 ## Locked target
@@ -28,9 +28,15 @@
 - [x] Added FastAPI job API contract: prompt validation, status lookup, cancellation, structured 404/409 responses and safe response schema.
 - [x] Job creation fails closed with HTTP 503 while the executor is unavailable; no fake queued jobs or provider requests are created.
 - [x] Added secure per-job temporary workspace: restrictive permissions, path traversal protection, symlink checks, size accounting and idempotent cleanup.
-- [x] Latest backend CI passed Ruff and pytest: 72 tests on commit `47c6c284`.
+- [x] Latest backend CI passed Ruff and pytest: 102 tests on commit `44ffc74e`.
 - [x] Added FFmpeg/ffprobe assembly for a 30-second H.264 MP4 with landscape, portrait and square output, stream checks, safe filenames, file-size bounds and processing timeout.
 - [x] Added a deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no LLM API cost.
+- [x] Added bounded provider polling with exponential backoff; generation-create requests are never automatically retried after ambiguous failures.
+- [x] Added sequential three-scene video orchestration behind the provider's zero-cost gate.
+- [x] Added bounded provider clip downloads with HTTPS-only URLs, public-address DNS checks, no redirects, content-type validation and byte limits.
+- [x] Connected scene generation, clip download and FFmpeg assembly into a single video-file pipeline with failure/cancellation workspace cleanup.
+- [x] Added a process-local MP4 artifact registry with five-minute TTL, download cleanup, periodic expiry sweep and shutdown cleanup.
+- [x] Added `GET /jobs/{job_id}/download`; completed job status exposes a download URL only when an artifact is available.
 - [x] Confirmed Render's native runtime includes FFmpeg and ffprobe; no extra package installation is required.
 
 ## Provider verification — BLOCKED
@@ -74,17 +80,18 @@ References:
 
 ## Remaining — priority order
 
-- [x] Verify backend CI: Ruff and pytest passed (72 tests).
+- [x] Verify backend CI: Ruff and pytest passed (102 tests).
 - [ ] Verify the latest Render deployment reports both FFmpeg and ffprobe as available through `/ready`; the API now exposes these checks.
-- [ ] Design and implement bounded execution compatible with Render free web-service limits; concurrency cap, hard timeouts, cancellation and restart behavior.
-- [ ] Integrate the workspace manager into the executor's finally/timeout/cancellation cleanup paths.
+- [ ] Wire the completed media pipeline into a bounded job executor compatible with Render free web-service limits; concurrency cap, hard timeouts, cancellation and restart behavior.
+- [ ] Connect executor progress, cancellation and workspace cleanup to the API's job lifecycle.
 - [ ] Verify Agnes Flash $0 entitlement and quota in the account console without submitting a generation request.
 - [x] Avoid LLM charges in the MVP by adding a deterministic local storyboard planner; optional LLM enhancement remains deferred unless a $0 entitlement is verified.
-- [ ] Implement quota-safe multi-clip generation, only after video billing is verified.
+- [x] Implement sequential multi-clip orchestration and bounded polling; real provider requests remain locked until account-level $0 entitlement is verified.
 - [x] Implement the FFmpeg assembly module.
-- [ ] Connect assembly to a real job executor and add expiring MP4 delivery.
+- [x] Implement expiring MP4 artifact storage and download endpoint.
+- [ ] Connect the media pipeline and artifact publishing to the real job executor.
 - [ ] Connect the frontend prompt form to the job API only when creation can execute real work.
-- [ ] Verify cleanup on success, failure, timeout, cancellation and restart.
+- [ ] Verify end-to-end cleanup on success, failure, timeout, cancellation and restart once the executor is connected.
 - [ ] Run a short video test only after the $0 account entitlement is explicitly confirmed.
 
 ## Privacy
