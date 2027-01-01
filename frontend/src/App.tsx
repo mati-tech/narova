@@ -59,9 +59,44 @@ export default function App() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
   const [downloadStarted, setDownloadStarted] = useState(false)
+  const [generationAvailable, setGenerationAvailable] = useState<boolean | null>(null)
+  const [availabilityMessage, setAvailabilityMessage] = useState('')
 
   const jobIsActive = job?.status === 'queued' || job?.status === 'processing'
-  const canStart = prompt.trim().length > 0 && prompt.trim().length <= 4000 && !isSubmitting && !jobIsActive
+  const canStart = prompt.trim().length > 0 && prompt.trim().length <= 4000 && !isSubmitting && !jobIsActive && generationAvailable !== false
+
+  useEffect(() => {
+    let active = true
+    async function checkAvailability() {
+      try {
+        const [readyResponse, providerResponse] = await Promise.all([
+          fetch(`${API_BASE_URL}/ready`),
+          fetch(`${API_BASE_URL}/providers/status`),
+        ])
+        if (!readyResponse.ok || !providerResponse.ok) throw new Error('Status unavailable')
+        const ready = await readyResponse.json() as {
+          generation: boolean
+          media_tools: { ffmpeg: boolean; ffprobe: boolean }
+        }
+        const provider = await providerResponse.json() as { enabled: boolean; reason?: string }
+        if (!active) return
+        const mediaToolsReady = ready.media_tools?.ffmpeg && ready.media_tools?.ffprobe
+        const available = Boolean(ready.generation && provider.enabled && mediaToolsReady)
+        setGenerationAvailable(available)
+        if (!provider.enabled) {
+          setAvailabilityMessage('Free video access is not verified for this account yet. Your $0 budget is protected, so generation stays disabled.')
+        } else if (!mediaToolsReady) {
+          setAvailabilityMessage('The video processing tools are not ready on the server yet.')
+        } else {
+          setAvailabilityMessage('')
+        }
+      } catch {
+        if (active) setGenerationAvailable(null)
+      }
+    }
+    void checkAvailability()
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!job || (job.status !== 'queued' && job.status !== 'processing')) return
@@ -102,7 +137,8 @@ export default function App() {
 
   async function startProject() {
     if (!canStart) {
-      if (!prompt.trim()) setRequestError('Write a short idea first. Your video starts with that.')
+      if (generationAvailable === false) setRequestError(availabilityMessage || 'Free generation is not available yet.')
+      else if (!prompt.trim()) setRequestError('Write a short idea first. Your video starts with that.')
       return
     }
 
@@ -207,11 +243,12 @@ export default function App() {
         <div className="prompt-footer">
           <span>30 seconds · No saved history · $0 AI budget</span>
           <button className="primary-button" onClick={startProject} disabled={!canStart}>
-            {isSubmitting ? <><LoaderCircle className="spin" size={16}/> Starting…</> : <>Create a video <ArrowRight size={16}/></>}
+            {isSubmitting ? <><LoaderCircle className="spin" size={16}/> Starting…</> : generationAvailable === false ? <>Free generation unavailable</> : <>Create a video <ArrowRight size={16}/></>}
           </button>
         </div>
       </div>
 
+      {availabilityMessage && <p className="notice availability-notice" role="status"><AlertCircle size={15}/>{availabilityMessage}</p>}
       {requestError && <p className="notice error-notice" role="alert"><AlertCircle size={15}/>{requestError}</p>}
 
       {job && <section className="job-panel" aria-live="polite">
