@@ -4,7 +4,7 @@
 - Verified the GitHub Pages deployment for the Narova frontend. Workflow run [#53107686047](https://github.com/mati-tech/narova/actions/runs/53107686047) completed successfully on commit `10dad5f`.
 - Selected Render for the FastAPI API and background worker, and Neon for managed PostgreSQL.
 - Created a dedicated Neon PostgreSQL 17 project named `narova` in AWS Frankfurt.
-- Created the Render free web service `narova-api` in Frankfurt and started its first deployment.
+- Created and successfully deployed the Render free web service `narova-api` in Frankfurt; Render health-check logs confirmed `/health` returned HTTP 200.
 - Added the public API service URL and current cloud provisioning state to project documentation.
 - Database connection secrets still need to be added securely in the Render Dashboard.
 

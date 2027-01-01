@@ -17,7 +17,7 @@ Narova is an AI-assisted video creation platform in development. Its goal is to 
 - Backend health tests and GitHub Actions CI workflow.
 - GitHub Pages frontend deployment verified successful.
 - Dedicated Neon PostgreSQL project created in Frankfurt.
-- Render API service created; first deployment was in progress at the last status check.
+- Render API service is live; Render logs confirm `/health` returned HTTP 200.
 
 The prompt form is currently a frontend placeholder. It does not yet create or save a project, and AI generation is not connected.
 
@@ -54,7 +54,7 @@ The prompt form is currently a frontend placeholder. It does not yet create or s
 ## Deployment status
 
 - **GitHub Pages:** frontend deployment verified successful.
-- **Render:** `narova-api` service created in Frankfurt; first deployment was in progress at the latest check.
+- **Render:** `narova-api` service deployed successfully in Frankfurt; `/health` returned HTTP 200.
 - **Neon:** dedicated PostgreSQL 17 project and default branch created in Frankfurt. The Render service still needs its pooled and direct database connection secrets.
 
 The frontend is a deployed landing-page foundation, not a functioning video-generation application. No AI provider credentials, authentication flow, project CRUD or media storage integration have been configured yet.

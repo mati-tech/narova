@@ -2,7 +2,7 @@
 
 **Last updated:** 2027-01-01  
 **Current phase:** Phase 2 — Cloud platform setup  
-**Overall status:** Frontend live; Neon project created; Render API deployment started
+**Overall status:** Frontend and Render API live; Neon project created; database credentials pending
 
 ## Completed
 - [x] Repository inspected; initially empty.
@@ -25,7 +25,7 @@
 - **Backend:** https://narova-api.onrender.com
 - **Render dashboard:** https://dashboard.render.com/web/srv-dcrlj7fb9u1s73avh84g
 
-The Render deployment was still building at the time of this update. The API health endpoint must be checked after the deployment finishes.
+Render deployment completed successfully. Render logs confirm the service started and its `/health` endpoint returned HTTP 200.
 
 The current prompt form is a visual frontend placeholder; it does not yet create projects or call AI services.
 
@@ -33,12 +33,12 @@ The current prompt form is a visual frontend placeholder; it does not yet create
 - GitHub Pages workflow run #53107686047 completed with conclusion **success**, including build and deploy.
 - Backend CI passed on commit `63e12ab`.
 - Neon project and default branch creation confirmed.
-- Render service creation confirmed; initial deploy ID: `dep-dcrlj87b9u1s73avhb5g`.
+- Render deployment succeeded; initial deploy ID: `dep-dcrlj87b9u1s73avhb5g`. Render logs confirm `GET /health` returned HTTP 200.
 - Render service currently has frontend CORS, environment and Python version settings. Database connection secrets have not yet been added.
 
 ## Remaining work
 - [ ] Add `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to the Render service's Environment page using the Neon dashboard's Connect panel. Keep both values secret.
-- [ ] Verify Render deployment and `/health`.
+- [x] Deploy the API to Render and verify `/health` (HTTP 200).
 - [ ] Add SQLAlchemy database connection layer and Alembic migrations.
 - [ ] Add schema tests and database readiness check.
 - [ ] Implement authentication and owner-scoped project CRUD.
