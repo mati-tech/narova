@@ -70,7 +70,7 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/ready", tags=["system"])
-async def readiness() -> dict[str, bool | str]:
+async def readiness() -> dict[str, object]:
     return {
         "status": "ready" if GENERATION_PIPELINE_READY else "degraded",
         "api": True,
