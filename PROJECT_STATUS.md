@@ -5,29 +5,25 @@
 **Overall status:** Frontend and Render API live; real video generation and temporary delivery are not implemented.
 
 ## Locked generation target
-
 - **Finished duration:** 30 seconds.
 - **Quality:** Maximum quality available from a genuinely free provider; never claim premium quality if the free model cannot deliver it.
 - **AI budget:** $0 per video. No paid fallback, paid retry, credit purchase or automatic billing.
 - **Storage:** No permanent user content, library, history or project records.
 - **Delivery:** Return the MP4, then delete Narova-controlled temporary files.
 
-## Product decision: generate, deliver, delete
-
-- [x] User confirmed that Narova should return the finished video and retain nothing permanently.
-- [x] User selected 30 seconds, maximum available quality and a strict $0 generation budget.
-- [ ] Implement automatic deletion for every temporary input, intermediate and output.
-- [ ] Add expiring job status/download tokens and cleanup for failed, abandoned and completed jobs.
-- [ ] Disclose third-party AI provider processing and retention.
-
 ## Provider decision
+- **First video candidate:** Agnes AI `agnes-video-v2.0`, subject to confirming zero-cost eligibility on the actual API account. The official Agnes model catalog lists a free/default tier with a video rate limit of 1 actual request per minute. Its public quota table does not establish a guaranteed daily free video-seconds allowance for that tier.
+- **LLM candidate:** Agnes `agnes-2.0-flash` on free/default access, or another verified free text-model tier.
+- **Optional image model:** `agnes-image-2.1-flash` only if the active account confirms zero-cost access and it materially improves continuity.
+- **Explicitly excluded:** Agnes Video 2.5; its published API pricing is paid.
+- **Manual quality benchmark:** Google Flow has daily consumer credits but is not a Narova backend API entitlement.
+- **Open-weight fallback:** Wan models require GPU inference; use only if a genuinely free hosted GPU runtime is available.
+- **No paid fallback:** if free quota is exhausted, show a clear unavailable/try-later message.
 
-- **Primary candidate to validate:** Agnes AI free/default video access, specifically a video model and API route that is confirmed to return outputs without paid credits or a paid subscription.
-- **Important:** Agnes Video 2.5 has published paid API pricing and is not an allowed default under the $0 rule. Never call it unless a future user explicitly changes the budget.
-- **Fallback for manual quality testing:** Google Flow's consumer interface has daily free credits, but it is not a backend API entitlement and must not be automated or scraped as Narova's provider.
-- **Open-weight fallback:** Wan models are free to download under their model licenses, but inference needs a GPU. Use only a genuinely free hosted GPU runtime if available; do not assume one.
-- **LLM:** use an available free text-model tier for script/scene planning. Keep this independent from video generation.
-- **No paid fallback:** if free video quota is exhausted, show a clear unavailable/try-later message. Never silently route to a paid model.
+## Agnes free-tier facts to verify
+- Official model catalog lists `agnes-video-v2.0` on `/v1/videos` and 1 actual RPM for Free/default access.
+- The same public table lists 500 video seconds/day for Starter/Plus/Pro subscription quotas, not as a guaranteed free/default quota.
+- Before implementation, test the free API key and confirm the exact billing/points behavior in the account dashboard. Do not rely on third-party claims of unlimited use.
 
 ## Completed
 - [x] React + TypeScript + Vite frontend shell and responsive landing page.
@@ -45,46 +41,44 @@
 The current prompt form is a frontend placeholder. It does not yet create a generation job or call an AI provider.
 
 ## Zero-cost implementation constraints
-
 - GitHub Pages remains the static frontend host.
 - Existing Render free web service may host a small API, subject to sleeping/resource limits.
 - Render background workers and durable queue infrastructure must not be assumed free. First build a bounded prototype compatible with the existing free service; verify platform limits before production queue design.
 - Keep video generation external; do not attempt GPU inference on Render.
 - No Neon database, permanent object storage, paid queue, paid GPU or paid AI endpoint for the $0 MVP.
-- Use worker-local temporary files only where the platform supports the required runtime; otherwise use provider output temporarily and stream it to the browser with immediate cleanup.
-- If the free provider's API, quota or terms cannot be verified, do not integrate it as an assumed-free dependency.
+- Use temporary files only where the platform supports the required runtime; stream output and clean up.
+- If the provider's API, quota or terms cannot be verified, do not integrate it as an assumed-free dependency.
 
-## Cost safeguards (hard requirements)
-
-- Default and maximum generation budget: exactly $0.
-- Disable paid providers and paid model IDs in configuration.
+## Cost safeguards
+- Maximum generation budget: exactly USD 0.00.
+- Allow only verified free model IDs and account entitlements.
 - No auto top-up, credit purchase, paid fallback or retry that can incur charges.
-- Check free quota/eligibility before starting a job when the provider exposes that information.
-- Cap total scene count, duration and retries; a 30-second output may be assembled from several short generated clips only if every clip is covered by free quota.
-- Reject any job if its expected provider charge is non-zero or cannot be established as zero.
-- Track only transient cost/usage totals during the job; never retain user content.
+- Check free quota/eligibility before starting where possible.
+- A 30-second output may be assembled from several short generated clips only if every clip is covered by free quota.
+- Reject jobs if expected charge is non-zero or cannot be established as zero.
+- Cap scene count, duration, retries and concurrency.
 
-## Privacy and deletion requirements
-
-- Do not persist prompts, uploaded source files, generated scenes, audio, video, user profiles or generation history.
-- Keep only minimum job metadata while a generation is in progress.
+## Privacy and deletion
+- Do not persist prompts, uploads, generated scenes, audio, video, profiles or history.
+- Keep minimum job metadata only while a generation is active.
 - Apply a short TTL to job state and download access.
 - Delete temporary files after successful delivery, on failure/cancellation, and through orphan cleanup.
-- Do not claim third-party providers delete data unless their terms/API settings confirm it. Explain provider-side processing and retention.
+- Do not claim third-party providers delete data unless their terms/API settings confirm it.
 - Redact prompts, file contents, signed URLs and credentials from logs.
 
 ## Remaining work
-- [ ] Validate an actually free Agnes video API model, endpoint, account quota, commercial terms, watermarking and data-retention policy.
-- [ ] Build an Agnes video provider adapter with paid model IDs explicitly blocked.
+- [ ] Verify Agnes free/default API key, exact zero-cost billing, terms, watermarking and data-retention policy.
+- [ ] Run a small `agnes-video-v2.0` API test and confirm no paid balance/credits are consumed.
+- [ ] Build an Agnes video adapter with paid model IDs explicitly blocked.
 - [ ] Build a free LLM adapter for script and scene planning.
-- [ ] Implement a temporary job lifecycle, progress and quota-aware admission.
-- [ ] Add 30-second scene planning and FFmpeg assembly.
+- [ ] Implement temporary job lifecycle, progress and quota-aware admission.
+- [ ] Implement 30-second scene planning and FFmpeg assembly.
 - [ ] Add expiring download delivery and deterministic deletion tests.
 - [ ] Test quality with fixed prompts; publish limitations honestly.
-- [ ] Add rate limits and abuse protection without introducing paid dependencies.
+- [ ] Add rate limits and abuse protection without paid dependencies.
 
 ## Next milestone
-Verify the free provider account and API entitlement first. Then implement a single end-to-end test: prompt → free LLM scene plan → free video clips → 30-second FFmpeg MP4 → temporary download → verified deletion. Do not incur charges at any point.
+Verify the free provider account and API entitlement first. Then implement: prompt → free LLM scene plan → free video clips → 30-second FFmpeg MP4 → temporary download → verified deletion. Do not incur charges at any point.
 
 ## Separate projects
 Narova is text/story-to-video. It is not the offline PC application for extracting viral short clips from long videos, and it is not Nova Market.
