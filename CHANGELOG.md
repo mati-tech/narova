@@ -1,20 +1,15 @@
 # Changelog
 
 ## 2027-01-01
-- Locked Narova's generation target to 30 seconds, maximum quality available from a verified free model, and a hard $0.00 generation budget.
-- Prohibited paid fallback, auto top-up, credit purchases and any API route with unknown/non-zero pricing.
-- Selected Agnes AI free/default video access as the first candidate to validate; Agnes Video 2.5 is explicitly excluded because its published API pricing is paid.
-- Added Google Flow as a manual free-credit quality benchmark only, not a backend API integration.
-- Documented Wan open-weight models as an optional GPU experiment only when a genuinely free GPU runtime is available.
-- Added quota-aware admission, scene/retry caps, cost-guard tests and graceful wait behavior when free quota is exhausted.
-- Preserved the prompt → generate → download → delete product contract and no-permanent-storage policy.
-- Clarified that Render free hosting has limitations and that free background workers/queues must not be assumed.
-- Updated the master plan, architecture, project status and README to match the zero-budget target.
+- Added a server-side Agnes video adapter for the documented agnes-video-v2.0 asynchronous API.
+- Added a strict zero-cost gate: provider disabled by default, explicit free-access confirmation required, only the allowlisted free model accepted, unknown hosts and missing keys rejected.
+- Added a provider status endpoint that never returns API credentials.
+- Added frame-count validation for the provider's 8n+1 and 441-frame constraints; one request cannot cover the full 30-second target.
+- Added tests for disabled-by-default behavior, paid model blocking, missing credentials, host validation and frame limits.
+- Real generation remains disabled pending verification of the user's actual Agnes account quota and billing behavior.
 
 ## Earlier foundation
-- Added React + TypeScript + Vite frontend foundation and responsive landing page.
-- Added FastAPI backend with health/readiness endpoints.
-- Added backend health tests and GitHub Actions CI.
-- Added GitHub Pages deployment workflow and Render API Blueprint.
-- Provisioned a dedicated Neon PostgreSQL project; the persistent database is not required by the no-persistence MVP.
-- Verified GitHub Pages deployment and Render API `/health` response.
+- React + TypeScript + Vite frontend on GitHub Pages.
+- FastAPI backend on Render with health checks and CI.
+- Zero-permanent-storage product contract.
+- 30-second target, maximum free quality and $0.00 budget.

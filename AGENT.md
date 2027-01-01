@@ -1,33 +1,36 @@
 # Narova — Agent Engineering Instructions
 
 ## Mission
-Build Narova as a reliable AI-assisted text-to-video platform. Follow docs/MASTER_PLAN.md and keep documentation synchronized.
+Build Narova as a cloud text-to-video service: prompt → generate a 30-second MP4 → deliver → delete all Narova-controlled temporary data.
 
-## Required workflow
-1. Inspect repository, branch, recent commits and conventions before editing.
-2. Read README.md, docs/MASTER_PLAN.md, PROJECT_STATUS.md and improvement.md before each task.
-3. Deliver complete, coherent milestones. Do not commit trivial one-line changes independently.
-4. Group implementation, tests, configuration and documentation in meaningful commits.
-5. Run relevant formatters, linters, tests and builds before committing. Report anything not run.
-6. Update PROJECT_STATUS.md, improvement.md and CHANGELOG.md in the same milestone commit.
-7. Preserve existing work; never overwrite or remove it without inspection.
-8. Never claim tests, migrations, deployments or provider calls succeeded unless verified.
+## Non-negotiable rules
+- Maximum quality available from verified free model access.
+- Hard AI generation budget: $0.00 per video.
+- Never call a paid or unknown-price model.
+- No paid fallback, auto top-up or automatic credit purchase.
+- No permanent accounts, history, library or media storage in the MVP.
+- Do not claim provider-side deletion; review and disclose third-party retention.
 
 ## Architecture
 - React + TypeScript + Vite frontend on GitHub Pages.
-- Python + FastAPI API on Render.
-- Neon PostgreSQL for application data; use pooled connections for normal API traffic and direct connections for schema migrations.
-- Separate Render background worker for long-running generation/rendering jobs.
-- Keep media storage behind an adapter; choose and configure an object-storage provider before implementing uploads.
-- FFmpeg/ffprobe for media.
-- Replaceable LLM, image, TTS and optional video provider adapters.
-- Dedicated GPU runtime for GPU-heavy inference; do not assume standard Render services provide GPUs.
+- Python + FastAPI API on the existing Render service.
+- No database required for the MVP.
+- Agnes agnes-video-v2.0 is the first video candidate, disabled until free entitlement and billing are verified.
+- Keep provider keys server-side.
+- FFmpeg/ffprobe for final composition.
+- Do not assume Render background workers, GPU or persistent disks are free.
 
-## Quality
-Use typed interfaces, explicit errors, Pydantic/Zod validation, database migrations and tests for validation, ownership, job transitions and failure paths. Keep local development reproducible.
+## Required workflow
+1. Inspect current branch, source files, docs and recent commits before editing.
+2. Group implementation, tests, configuration and documentation into meaningful commits.
+3. Run relevant lint, tests and builds; report anything not run.
+4. Update PROJECT_STATUS.md, improvement.md and CHANGELOG.md with each milestone.
+5. Never claim tests, deployments or provider calls succeeded unless verified.
 
 ## Security
-Keep database credentials and provider secrets server-side. Enforce owner-scoped access in the API and database, use short-lived signed asset URLs, validate uploads, rate-limit expensive generation and redact secrets from logs. Never expose database URLs or privileged credentials in frontend code.
-
-## Commit policy
-Use descriptive conventional commits. A commit should represent a meaningful unit of work, preferably a complete feature slice with tests and docs. Avoid micro-commits for tiny fragments of unfinished features.
+- Never expose API keys in frontend code or API responses.
+- Reject unallowlisted provider/model/host combinations before outbound calls.
+- Validate provider IDs, statuses, URLs and downloaded media.
+- Bound input size, duration, concurrency, retries and timeouts.
+- Redact prompts, media, signed URLs and credentials from logs.
+- Make cleanup idempotent and test all success/failure paths.
