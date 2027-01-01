@@ -33,22 +33,22 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Responsive React + TypeScript + Vite landing page.
 - FastAPI backend foundation with health/readiness endpoints.
 - GitHub Pages frontend deployment verified successful.
-- Render API service live.
-- Agnes Video 2.5 Flash adapter updated to the current asynchronous API shape.
-- Provider is disabled until the current free-promotion entitlement is explicitly enabled in Render.
+- Render API service live; latest documented deployment is commit `83c372c`.
+- Agnes Video 2.5 Flash adapter scaffolded with asynchronous create/poll API calls.
+- Provider generation is **locked OFF** in Render until the exact model/API-key entitlement is confirmed as $0.
 - Unit tests cover provider gates and supported clip durations.
 
-The frontend prompt form remains a placeholder. End-to-end job handling, 30-second composition, temporary delivery and deletion are not yet implemented.
+The frontend prompt form remains a placeholder. End-to-end job handling, storyboard generation, 30-second composition, temporary delivery and deletion are not yet implemented.
 
-## Provider plan
+## Provider plan and billing safety
 
-- **Video candidate:** agnes-video-2.5-flash, fixed at 720P, 4–12 seconds per clip. Agnes currently documents a limited-time $0/second promotion for this model. The promotion may change, so the exact model and explicit configuration gate are mandatory.
-- **Paid Agnes Video 2.5:** excluded. Its published list price is paid.
-- **Retired Agnes Video v2.0:** do not use.
+- **Video candidate:** `agnes-video-2.5-flash`, 720P, 4–12 seconds per clip. The public Agnes model reference describes a limited-time $0/second promotion, but that is not proof of the active API key's entitlement or a guaranteed free quota.
+- **Safety gate:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. Do not enable generation until the account console confirms that this exact model and key are charged $0, with no paid credits or fallback billing path.
+- **Paid model excluded:** Agnes Video 2.5 standard has an official published 720P list price of $0.025/second.
 - **LLM:** choose a free text model only after verifying its account-level pricing and quota.
 - **Assembly:** FFmpeg/ffprobe for joining clips, audio and captions into a 30-second MP4.
 
-A 30-second result requires multiple clips because Flash accepts at most 12 seconds per request. Current free/default API capacity is limited; queue availability and request limits may prevent reliable multi-clip generation.
+A 30-second result requires multiple clips because Flash accepts at most 12 seconds per request. Free/default API limits may be dynamic; there is no verified guaranteed daily allowance yet.
 
 ## Architecture and hosting
 
@@ -79,3 +79,9 @@ The service may temporarily process prompts, provider results and intermediate a
 - Test actual deletion paths, not just successful generation.
 - Do not promise unlimited generation, premium quality from free models or guaranteed virality.
 - Never claim a deployment, integration or test succeeded without verifying it.
+
+## Provider references
+
+- [Agnes Video 2.5 API and published billing](https://agnes-ai.com/en/docs/agnes-video-25)
+- [Agnes model reference](https://github.com/AgnesAI-Labs/skills/blob/main/agnes-ai-models/references/model_catalog.md)
+- [Agnes plan and quota rules](https://agnes-ai.com/zh-Hans/docs/tokenplan)
