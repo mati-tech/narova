@@ -5,13 +5,14 @@
 - [x] Lock 30-second output and $0.00 generation budget.
 - [x] Add Agnes Video 2.5 Flash adapter scaffold.
 - [x] Block paid/unknown model IDs and unverified provider configuration.
-- [x] Add provider status endpoint without exposing credentials.
-- [x] Add tests for cost gates and clip duration constraints.
-- [x] Verify latest Render deployment is live and health checks return HTTP 200.
+- [x] Verify Render API deployment and health checks.
 - [x] Disable Agnes generation until account-level $0 entitlement is verified.
+- [x] Add provider and clip-duration tests.
+- [x] Add process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, prompt clearing and TTL cleanup tests.
+- [ ] Add job create/status/cancel API routes and safe public response schemas.
+- [ ] Implement a bounded background execution path compatible with free hosting limits and process restarts.
 - [ ] Verify exact Agnes Flash model pricing, entitlement and remaining quota in the account console without submitting a generation request.
 - [ ] Confirm the free LLM model and account-level zero-cost entitlement.
-- [ ] Implement ephemeral job state, progress, expiry and cancellation.
 - [ ] Implement quota-safe multi-clip generation for 30 seconds, only after video billing is verified.
 - [ ] Assemble MP4 with FFmpeg and provide expiring download.
 - [ ] Connect frontend prompt/progress/download flow to the API.
@@ -31,5 +32,5 @@
 
 - Frontend: https://mati-tech.github.io/narova/
 - Backend: https://narova-api.onrender.com
-- Render deployment commit: `83c372c` (confirmed live before the latest safety-flag deploy).
 - Agnes generation gate: false pending account verification.
+- Job store: implemented in source; API routes and worker not yet connected.
