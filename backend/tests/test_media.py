@@ -27,8 +27,9 @@ def test_rejects_clip_outside_workspace(tmp_path: Path) -> None:
 def test_rejects_invalid_clip_count(tmp_path: Path, count: int) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
+    clips = [make_clip(workspace, f"clip-{i}.mp4") for i in range(count)]
     with pytest.raises(MediaToolError, match="1–10"):
-        media._validate_clip_paths([make_clip(workspace, f"clip-{i}.mp4") for i in range(count)], workspace)
+        media._validate_clip_paths(clips, workspace)
 
 
 def test_rejects_unsupported_extension(tmp_path: Path) -> None:
@@ -39,7 +40,17 @@ def test_rejects_unsupported_extension(tmp_path: Path) -> None:
         media._validate_clip_paths([clip], workspace)
 
 
-def test_rejects_input_size_over_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_rejects_unsafe_filename(tmp_path: Path) -> None:
+    workspace = tmp_path / "job"
+    workspace.mkdir()
+    clip = make_clip(workspace, "clip'\nfile.mp4")
+    with pytest.raises(MediaToolError, match="unsafe characters"):
+        media._validate_clip_paths([clip], workspace)
+
+
+def test_rejects_input_size_over_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     clip = make_clip(workspace)
@@ -48,69 +59,113 @@ def test_rejects_input_size_over_limit(tmp_path: Path, monkeypatch: pytest.Monke
         media._validate_clip_paths([clip], workspace)
 
 
-def test_probe_media_parses_stream_metadata(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_probe_media_parses_stream_metadata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     clip = make_clip(tmp_path)
     completed = subprocess.CompletedProcess(
-        args=["ffprobe"], returncode=0,
-        stdout=json.dumps({"format": {"duration": "12.0"}, "streams": [{"codec_type": "video"}, {"codec_type": "audio"}]}),
+        args=["ffprobe"],
+        returncode=0,
+        stdout=json.dumps(
+            {
+                "format": {"duration": "12.0"},
+                "streams": [
+                    {"codec_type": "video"},
+                    {"codec_type": "audio"},
+                ],
+            }
+        ),
         stderr="",
     )
     monkeypatch.setattr(media, "_run", lambda command, timeout: completed)
     assert media.probe_media(clip) == MediaInfo(12.0, True, True)
 
 
-def test_probe_media_handles_missing_ffmpeg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_probe_media_handles_missing_ffmpeg(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     clip = make_clip(tmp_path)
-    def missing(command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
+
+    def missing(
+        command: list[str], timeout: int
+    ) -> subprocess.CompletedProcess[str]:
         raise media.MediaToolError("FFmpeg tools are not installed on this server.")
+
     monkeypatch.setattr(media, "_run", missing)
     with pytest.raises(MediaToolError, match="not installed"):
         media.probe_media(clip)
 
 
-def test_assembly_rejects_short_total_duration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_assembly_rejects_short_total_duration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     clips = [make_clip(workspace, f"clip-{i}.mp4") for i in range(3)]
-    monkeypatch.setattr(media, "probe_media", lambda path: MediaInfo(9.0, True, False))
+    monkeypatch.setattr(
+        media, "probe_media", lambda path: MediaInfo(9.0, True, False)
+    )
     with pytest.raises(MediaToolError, match="do not provide 30 seconds"):
         media.assemble_video(clips, workspace / "final.mp4", workspace)
 
 
-def test_assembly_rejects_mixed_audio_streams(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_assembly_rejects_mixed_audio_streams(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     clips = [make_clip(workspace, f"clip-{i}.mp4") for i in range(3)]
-    results = iter([MediaInfo(12, True, True), MediaInfo(12, True, False), MediaInfo(6, True, True)])
+    results = iter(
+        [
+            MediaInfo(12, True, True),
+            MediaInfo(12, True, False),
+            MediaInfo(6, True, True),
+        ]
+    )
     monkeypatch.setattr(media, "probe_media", lambda path: next(results))
     with pytest.raises(MediaToolError, match="consistent audio"):
         media.assemble_video(clips, workspace / "final.mp4", workspace)
 
 
-def test_assembly_builds_bounded_ffmpeg_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_assembly_builds_bounded_ffmpeg_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     clips = [make_clip(workspace, f"clip-{i}.mp4") for i in range(3)]
-    monkeypatch.setattr(media, "probe_media", lambda path: MediaInfo(12, True, True))
     commands: list[list[str]] = []
-    def run(command: list[str], timeout: int, *, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+
+    def run(
+        command: list[str],
+        timeout: int,
+        *,
+        cwd: Path | None = None,
+    ) -> subprocess.CompletedProcess[str]:
         assert cwd == workspace
         commands.append(command)
         if command[0] == "ffmpeg":
             (workspace / "final.mp4").write_bytes(b"final")
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    def probe(path: Path) -> MediaInfo:
+        if path.name == "final.mp4":
+            return MediaInfo(30, True, True)
+        return MediaInfo(12, True, True)
+
     monkeypatch.setattr(media, "_run", run)
-    monkeypatch.setattr(media, "probe_media", lambda path: MediaInfo(30, True, True) if path.name == "final.mp4" else MediaInfo(12, True, True))
+    monkeypatch.setattr(media, "probe_media", probe)
     result = media.assemble_video(clips, workspace / "final.mp4", workspace)
     assert result.name == "final.mp4"
     command = commands[0]
-    assert "-t" in command and command[command.index("-t") + 1] == "30"
+    assert "-t" in command
+    assert command[command.index("-t") + 1] == "30"
     assert "-nostdin" in command
-    assert "-c:v" in command and "libx264" in command
+    assert "-c:v" in command
+    assert "libx264" in command
     assert "final.mp4" in command
 
 
-def test_assembly_rejects_output_outside_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_assembly_rejects_output_outside_workspace(tmp_path: Path) -> None:
     workspace = tmp_path / "job"
     workspace.mkdir()
     clips = [make_clip(workspace)]
