@@ -15,17 +15,18 @@ This backlog tracks the cloud-based text/story-to-video product. It does not inc
 - [x] Paid fallback, paid model IDs and unknown-price routes prohibited in architecture.
 
 ### Next — provider validation (do before writing provider integration)
-- [ ] Create/verify an Agnes AI account and API key with no paid subscription or payment method.
-- [ ] Confirm the exact free video model ID, endpoint, quota, request limits and whether the API actually returns video at $0.
-- [ ] Confirm commercial-use license/terms, watermarking, content moderation and provider data-retention policy.
-- [ ] Run one manual 5–8 second API test and verify dashboard usage/balance does not decrease paid credits.
+- [ ] Verify Agnes AI free/default account and create API key without paid subscription/top-up.
+- [ ] Confirm `agnes-video-v2.0` entitlement, exact request quota, billing/points behavior and output length/resolution.
+- [ ] Note that official public catalog lists 1 video request/minute for Free/default; its 500 video seconds/day figure is for subscription tiers, not confirmed Free/default allowance.
+- [ ] Confirm commercial-use terms, watermarking, content moderation and provider data-retention policy.
+- [ ] Run one short API test and verify no paid balance/credits are consumed.
 - [ ] Record verified provider contract and date in docs; do not rely on third-party README claims.
 - [ ] If no reliable free video API entitlement exists, stop and present alternatives; do not enable paid billing.
 
 ### P1 — Free generation pipeline
-- [ ] Implement provider interface and Agnes adapter with strict model allowlist.
+- [ ] Implement provider interface and Agnes `agnes-video-v2.0` adapter with strict model allowlist.
 - [ ] Add tests proving paid/unknown-price models are rejected before outbound API calls.
-- [ ] Implement free LLM adapter for prompt expansion and structured scene plan.
+- [ ] Implement free LLM adapter (candidate: `agnes-2.0-flash`) for prompt expansion and structured scene plan.
 - [ ] Design 30-second scene segmentation based on verified free model clip-length limits.
 - [ ] Implement short-lived job state, progress, timeouts and quota-aware admission.
 - [ ] Generate real video clips and assemble with FFmpeg.
