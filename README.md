@@ -36,7 +36,9 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Agnes Video 2.5 Flash adapter scaffolded with asynchronous create/poll API calls.
 - Provider generation is **locked OFF** in Render until the exact model/API-key entitlement is confirmed as $0.
 - Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
+- Secure per-job temporary workspace with restrictive permissions, safe child paths, size-limit checks and idempotent deletion.
 - Job API contract added: create/status/cancel routes, validation, safe public status schema and structured errors.
+- Workspace tests cover path traversal rejection, symlink-root rejection, private permissions, size limits and cleanup.
 - Job creation intentionally returns HTTP 503 until the execution pipeline is genuinely ready; it does not create a fake queued job or call an external provider.
 - Automated tests cover provider gates, clip durations, ephemeral job lifecycle and job API safety. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
