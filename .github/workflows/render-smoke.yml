@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
     paths: [".github/workflows/render-smoke.yml"]
+  workflow_dispatch:
+    inputs:
+      confirm_zero_cost:
+        description: "I verified Agnes shows this key on the default-user $0 trial, with no paid plan or billable credits."
+        required: true
+        type: boolean
+        default: false
   workflow_run:
     workflows: ["Deploy frontend to GitHub Pages"]
     types: [completed]
@@ -88,7 +95,7 @@ jobs:
           PY
 
   real-video:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_zero_cost == 'true'
     needs: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 40
