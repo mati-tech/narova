@@ -40,7 +40,7 @@ flowchart TD
 ## Current API contract
 
 - `GET /health`: API process health only.
-- `GET /ready`: reports API and generation readiness separately.
+- `GET /ready`: reports API and generation readiness separately, including FFmpeg/ffprobe availability. The Render smoke workflow verifies these checks and CORS from the Pages origin.
 - `GET /providers/status`: reports the Agnes allowlist and explicit free-access gate.
 - `POST /jobs`: validates prompt/aspect ratio and returns 503 while the verified-$0 provider gate is closed. When enabled, it creates a short-lived job and queues it in the bounded executor.
 - `GET /jobs/{job_id}`: returns status metadata only; never returns the prompt. Adds a download URL only when a completed artifact is registered.
