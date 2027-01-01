@@ -9,8 +9,10 @@
 - [x] Backend lint/test configuration and health tests.
 - [x] Backend CI workflow.
 - [x] Render Blueprint for API service.
-- [ ] Commit npm lockfile and verify frontend build.
-- [ ] Verify backend lint and tests in CI.
+- [x] Inspect first hosted CI failures and fix the reported TypeScript/Ruff issues.
+- [ ] Commit npm lockfile and switch frontend CI to `npm ci`.
+- [ ] Verify frontend typecheck and production build on GitHub Actions.
+- [ ] Verify backend Ruff and pytest on GitHub Actions.
 - [ ] Configure GitHub Pages source and custom domain.
 - [ ] Supabase Auth integration.
 - [ ] SQLAlchemy models and Alembic migrations.

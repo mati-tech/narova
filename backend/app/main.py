@@ -3,7 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.settings import settings
 
-app = FastAPI(title="Narova API", version="0.1.0", description="API for the Narova AI video studio.")
+app = FastAPI(
+    title="Narova API",
+    version="0.1.0",
+    description="API for the Narova AI video studio.",
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

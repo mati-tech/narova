@@ -47,6 +47,6 @@ The prompt form is currently a frontend placeholder. It does not yet create or s
 
 - GitHub Pages serves the static frontend only.
 - Render hosts the API and background worker.
-- Supabase provides database, authentication and storage.
+- Supabase provides database, authentication and object storage.
 
-No production database, AI provider credentials or Render environment secrets have been configured yet.
+No production database, AI provider credentials or Render environment secrets have been configured yet. The initial GitHub Actions checks identified issues that have been fixed; the corrected runs are still pending verification.
