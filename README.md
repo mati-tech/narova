@@ -44,10 +44,11 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Render's native runtime already provides FFmpeg and ffprobe; no extra system package or paid service is required.
 - Job API contract added: create/status/cancel routes, validation, safe public status schema and structured errors.
 - Automated tests cover path traversal, SSRF protections, file-size limits, provider polling, storyboard orchestration, MP4 assembly, artifact expiry and download cleanup.
-- Job creation intentionally returns HTTP 503 until the execution pipeline is genuinely ready; it does not create a fake queued job or call an external provider.
+- Bounded in-process job executor is wired to the full media pipeline: one active job, one queued job, progress updates, 25-minute timeout, cancellation and sanitized failures.
+- Job creation returns HTTP 503 while the verified-free provider gate is off; it creates no job and makes no provider request. Once the exact Agnes Flash $0 entitlement is confirmed, the API can accept real jobs without another architecture change.
 - Automated tests cover provider gates, clip durations, storyboard planning, sequential generation, secure downloads, ephemeral job lifecycle, artifact delivery and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
-The job store and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The generation, download and cleanup components are implemented, but job creation remains disabled until a bounded executor is wired into the API and the free-provider account entitlement is verified.
+The job store, executor queue and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The full generation, download and cleanup pipeline is wired; job creation remains disabled only because the exact free-provider account entitlement has not been verified.
 
 ## Provider plan and billing safety
 
@@ -64,12 +65,12 @@ A 30-second result requires multiple clips because Flash accepts at most 12 seco
 - `GET /health`: API process health.
 - `GET /ready`: distinguishes API availability from generation readiness and reports whether FFmpeg/ffprobe are installed.
 - `GET /providers/status`: reports the Agnes zero-cost safety gate.
-- `POST /jobs`: validates a prompt, but currently fails closed with `503 generation_pipeline_unavailable`; no job is created.
+- `POST /jobs`: validates the prompt and aspect ratio; returns 503 while the $0 provider gate is off, otherwise queues a bounded generation job.
 - `GET /jobs/{job_id}`: returns short-lived job metadata without the prompt, plus a download URL only when a completed artifact exists.
 - `GET /jobs/{job_id}/download`: streams the completed MP4 and deletes its workspace after delivery.
 - `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
 
-The job routes are a contract and lifecycle foundation, not a claim that video generation is operational.
+The execution path is implemented, but real generation is intentionally locked until the provider account is verified as $0. No video-generation request has been submitted.
 
 ## Architecture and hosting
 
