@@ -44,7 +44,7 @@ class JobExecutor:
         workspace_root: str | Path | None = None,
         max_concurrent_jobs: int = DEFAULT_MAX_CONCURRENT_JOBS,
         max_pending_jobs: int = DEFAULT_MAX_PENDING_JOBS,
-        timeout_seconds: int = DEFAULT_EXECUTION_TIMEOUT_SECONDS,
+        timeout_seconds: float = DEFAULT_EXECUTION_TIMEOUT_SECONDS,
         pipeline: PipelineCallable = generate_video_file,
     ) -> None:
         if max_concurrent_jobs < 1 or max_pending_jobs < 0 or timeout_seconds < 1:
