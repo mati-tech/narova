@@ -2,6 +2,7 @@ from pathlib import Path
 
 from app import main
 from app.artifacts import EphemeralArtifactStore
+from app.executor import JobQueueFullError
 from app.jobs import EphemeralJobStore
 from app.workspaces import TemporaryWorkspace
 
@@ -149,3 +150,56 @@ def test_download_rejects_non_completed_job() -> None:
         assert response.json()["detail"]["code"] == "job_not_completed"
     finally:
         main.job_store = original_store
+
+
+def test_create_job_queues_when_readiness_is_verified(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = EphemeralJobStore()
+
+    class FakeExecutor:
+        job_store = store
+
+        async def submit(self, prompt: str, *, aspect_ratio: str):
+            assert aspect_ratio == "9:16"
+            return store.create(prompt)
+
+        def has_task(self, job_id: str) -> bool:
+            return False
+
+    original_store = main.job_store
+    original_executor = main.executor
+    monkeypatch.setattr(main, "job_store", store)
+    monkeypatch.setattr(main, "executor", FakeExecutor())
+    monkeypatch.setattr(main, "generation_ready", lambda: True)
+    try:
+        response = make_client().post(
+            "/jobs",
+            json={"prompt": "A cinematic mountain sunrise", "aspect_ratio": "9:16"},
+        )
+        assert response.status_code == 202
+        assert response.json()["status"] == "queued"
+        assert store.get(response.json()["job_id"]).prompt == "A cinematic mountain sunrise"
+    finally:
+        main.job_store = original_store
+        main.executor = original_executor
+
+
+def test_create_job_returns_429_when_queue_is_full(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FullExecutor:
+        async def submit(self, prompt: str, *, aspect_ratio: str):
+            raise JobQueueFullError("busy")
+
+    original_executor = main.executor
+    monkeypatch.setattr(main, "executor", FullExecutor())
+    monkeypatch.setattr(main, "generation_ready", lambda: True)
+    try:
+        response = make_client().post(
+            "/jobs", json={"prompt": "A cinematic mountain sunrise"}
+        )
+        assert response.status_code == 429
+        assert response.json()["detail"]["code"] == "generation_queue_full"
+    finally:
+        main.executor = original_executor
