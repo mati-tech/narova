@@ -1,6 +1,8 @@
 """Strict zero-budget client for Agnes Video 2.5 Flash's current free promotion."""
 from __future__ import annotations
 
+import asyncio
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -23,6 +25,10 @@ class PaidOrUnknownModelError(RuntimeError):
 
 
 class ProviderResponseError(RuntimeError):
+    pass
+
+
+class ProviderTimeoutError(TimeoutError):
     pass
 
 
@@ -138,12 +144,59 @@ class AgnesVideoProvider:
         status = str(data.get("status", "unknown")).lower()
         if status in {"failed", "error", "cancelled"}:
             raise ProviderResponseError("Agnes video generation failed.")
+        if status not in {"queued", "pending", "processing", "in_progress", "running", "completed"}:
+            raise ProviderResponseError("Agnes returned an unknown task status.")
         result_url = data.get("url")
         if result_url is not None and not str(result_url).startswith("https://"):
             raise ProviderResponseError("Agnes returned a non-HTTPS result URL.")
+        progress = int(data.get("progress") or 0)
+        if not 0 <= progress <= 100:
+            raise ProviderResponseError("Agnes returned invalid task progress.")
+        if status == "completed" and not result_url:
+            raise ProviderResponseError("Agnes completed a task without a result URL.")
         return VideoTask(
             video_id=video_id,
             status=status,
-            progress=int(data.get("progress") or 0),
+            progress=progress,
             result_url=str(result_url) if result_url else None,
         )
+
+    async def wait_for_clip(
+        self,
+        video_id: str,
+        *,
+        timeout_seconds: float = 900,
+        initial_poll_seconds: float = 2,
+        max_poll_seconds: float = 10,
+    ) -> VideoTask:
+        """Poll one submitted task with bounded time and backoff.
+
+        Polling is safe to repeat; create_clip is deliberately never retried
+        because a network timeout after submission can be ambiguous.
+        """
+        if timeout_seconds <= 0 or initial_poll_seconds <= 0 or max_poll_seconds <= 0:
+            raise ValueError("Polling time limits must be positive.")
+        deadline = time.monotonic() + timeout_seconds
+        delay = initial_poll_seconds
+        transient_statuses = {429, 500, 502, 503, 504}
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProviderTimeoutError("Agnes video task exceeded its polling time limit.")
+            try:
+                task = await asyncio.wait_for(self.get_clip(video_id), timeout=remaining)
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code not in transient_statuses:
+                    raise ProviderResponseError("Agnes task polling returned an HTTP error.") from exc
+            except (httpx.TimeoutException, httpx.NetworkError, asyncio.TimeoutError):
+                task = None
+            else:
+                if task.status == "completed":
+                    if not task.result_url:
+                        raise ProviderResponseError("Agnes completed a task without a result URL.")
+                    return task
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProviderTimeoutError("Agnes video task exceeded its polling time limit.")
+            await asyncio.sleep(min(delay, remaining))
+            delay = min(delay * 1.5, max_poll_seconds)
