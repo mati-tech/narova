@@ -37,6 +37,7 @@ class TemporaryWorkspace:
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         if self.root.is_symlink() or not self.root.is_dir():
             raise ValueError("Workspace root must be a real directory.")
+        os.chmod(self.root, 0o700)
 
         safe_job_id = self._safe_component(job_id or uuid.uuid4().hex)
         self.path = Path(
