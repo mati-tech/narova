@@ -1,3 +1,4 @@
+import shutil
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, status
@@ -75,6 +76,10 @@ async def readiness() -> dict[str, bool | str]:
         "api": True,
         "generation": GENERATION_PIPELINE_READY,
         "checks": "not_configured" if not GENERATION_PIPELINE_READY else "configured",
+        "media_tools": {
+            "ffmpeg": shutil.which("ffmpeg") is not None,
+            "ffprobe": shutil.which("ffprobe") is not None,
+        },
     }
 
 
