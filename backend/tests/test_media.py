@@ -192,5 +192,5 @@ def test_probe_media_rejects_non_finite_duration(
         stderr="",
     )
     monkeypatch.setattr(media, "_run", lambda command, timeout: completed)
-    with pytest.raises(MediaToolError, match="invalid media"):
+    with pytest.raises(MediaToolError, match="invalid duration"):
         media.probe_media(clip)
