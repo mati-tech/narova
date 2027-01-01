@@ -1,4 +1,4 @@
-"""Strict, zero-budget-gated client for Agnes AI's legacy video API."""
+"""Strict zero-budget client for Agnes Video 2.5 Flash's current free promotion."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,8 +8,10 @@ import httpx
 
 from app.settings import Settings, settings
 
-ALLOWED_FREE_VIDEO_MODEL = "agnes-video-v2.0"
+ALLOWED_FREE_VIDEO_MODEL = "agnes-video-2.5-flash"
 AGNES_API_ROOT = "https://apihub.agnes-ai.com"
+MIN_CLIP_SECONDS = 4
+MAX_CLIP_SECONDS = 12
 
 
 class ProviderDisabledError(RuntimeError):
@@ -32,16 +34,16 @@ class VideoTask:
     result_url: str | None = None
 
 
-def frames_for_duration(seconds: float, fps: int = 24) -> int:
-    """Return a frame count accepted by Agnes v2.0 (8n+1, <=441)."""
-    if seconds <= 0 or seconds > 17.0:
-        raise ValueError("A single Agnes v2.0 clip must be between 0 and 17 seconds.")
-    target = round(seconds * fps)
-    candidates = [8 * n + 1 for n in range(1, 56)]
-    frames = min(candidates, key=lambda count: abs(count - target))
-    if frames > 441:
-        raise ValueError("Requested clip exceeds the provider frame limit.")
-    return frames
+def normalize_clip_duration(seconds: float) -> str:
+    """Validate a Flash clip duration and return the API's string value."""
+    if not MIN_CLIP_SECONDS <= seconds <= MAX_CLIP_SECONDS:
+        raise ValueError(
+            f"An Agnes Flash clip must be between {MIN_CLIP_SECONDS} and "
+            f"{MAX_CLIP_SECONDS} seconds."
+        )
+    if not float(seconds).is_integer():
+        raise ValueError("Agnes Flash clip duration must be a whole number of seconds.")
+    return str(int(seconds))
 
 
 class AgnesVideoProvider:
@@ -52,9 +54,13 @@ class AgnesVideoProvider:
         if self.config.video_provider.lower() != "agnes":
             raise ProviderDisabledError("Video generation is disabled.")
         if not self.config.agnes_free_access_confirmed:
-            raise ProviderDisabledError("Agnes free access is not verified for this account.")
+            raise ProviderDisabledError(
+                "Agnes free-promotion access is not explicitly enabled."
+            )
         if self.config.agnes_video_model != ALLOWED_FREE_VIDEO_MODEL:
-            raise PaidOrUnknownModelError("Only the allowlisted free video model is permitted.")
+            raise PaidOrUnknownModelError(
+                "Only the allowlisted Agnes Video 2.5 Flash model is permitted."
+            )
         if not self.config.agnes_api_key.strip():
             raise ProviderDisabledError("AGNES_API_KEY is not configured.")
         if self.config.agnes_base_url.rstrip("/") != AGNES_API_ROOT:
@@ -68,34 +74,46 @@ class AgnesVideoProvider:
         }
 
     async def create_clip(
-        self, prompt: str, duration_seconds: float = 5.0,
-        width: int = 1152, height: int = 768,
+        self,
+        prompt: str,
+        duration_seconds: float = 5,
+        aspect_ratio: str = "16:9",
     ) -> VideoTask:
-        """Submit one clip; 30-second composition is a later milestone."""
+        """Submit one 4–12 second 720P Flash clip; no paid fallback is permitted."""
         if not prompt.strip() or len(prompt) > 4000:
             raise ValueError("Prompt must contain 1–4000 characters.")
+        if aspect_ratio not in {"16:9", "9:16", "1:1", "4:3", "3:4", "21:9"}:
+            raise ValueError("Unsupported Agnes Flash aspect ratio.")
+
         payload = {
             "model": ALLOWED_FREE_VIDEO_MODEL,
             "prompt": prompt.strip(),
-            "width": width,
-            "height": height,
-            "num_frames": frames_for_duration(duration_seconds),
-            "frame_rate": 24,
+            "mode": "text",
+            "seconds": normalize_clip_duration(duration_seconds),
+            "size": "720P",
+            "aspect_ratio": aspect_ratio,
+            "n": 1,
         }
         async with httpx.AsyncClient(
             timeout=self.config.agnes_request_timeout_seconds,
             follow_redirects=False,
         ) as client:
             response = await client.post(
-                f"{AGNES_API_ROOT}/v1/videos", headers=self._headers(), json=payload
+                f"{AGNES_API_ROOT}/v1/videos",
+                headers=self._headers(),
+                json=payload,
             )
             response.raise_for_status()
             data: dict[str, Any] = response.json()
+
         video_id = data.get("video_id")
         if not isinstance(video_id, str) or not video_id:
-            raise ProviderResponseError("Agnes response did not contain video_id.")
+            raise ProviderResponseError(
+                "Agnes create response did not contain video_id; task was not retried."
+            )
         return VideoTask(
-            video_id=video_id, status=str(data.get("status", "queued")),
+            video_id=video_id,
+            status=str(data.get("status", "queued")).lower(),
             progress=int(data.get("progress") or 0),
         )
 
@@ -109,10 +127,14 @@ class AgnesVideoProvider:
             response = await client.get(
                 f"{AGNES_API_ROOT}/agnesapi",
                 headers=self._headers(),
-                params={"video_id": video_id, "model_name": ALLOWED_FREE_VIDEO_MODEL},
+                params={
+                    "video_id": video_id,
+                    "model_name": ALLOWED_FREE_VIDEO_MODEL,
+                },
             )
             response.raise_for_status()
             data: dict[str, Any] = response.json()
+
         status = str(data.get("status", "unknown")).lower()
         if status in {"failed", "error", "cancelled"}:
             raise ProviderResponseError("Agnes video generation failed.")
@@ -120,6 +142,8 @@ class AgnesVideoProvider:
         if result_url is not None and not str(result_url).startswith("https://"):
             raise ProviderResponseError("Agnes returned a non-HTTPS result URL.")
         return VideoTask(
-            video_id=video_id, status=status, progress=int(data.get("progress") or 0),
+            video_id=video_id,
+            status=status,
+            progress=int(data.get("progress") or 0),
             result_url=str(result_url) if result_url else None,
         )
