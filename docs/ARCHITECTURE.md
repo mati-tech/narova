@@ -28,9 +28,9 @@ flowchart TD
 - **Browser:** prompt input, progress and final download. It never receives provider API keys.
 - **API:** validates requests, checks zero-cost eligibility, coordinates generation and exposes status/download access.
 - **Job state:** minimum transient status/progress only, with TTL; no durable user/project records.
-- **LLM adapter:** converts the user's idea into a structured scene plan using an available free text-model quota.
+- **Storyboard planner:** deterministic local planner creates three 10-second scenes and continuity instructions without calling an LLM or consuming API credits. An optional LLM may be added only if its active-account $0 entitlement is verified.
 - **Video adapter:** generates real moving scenes using only a video model/API confirmed to be free for the configured account.
-- **FFmpeg:** implemented assembly module joins 1–10 clips into a 30-second 720P H.264 MP4; preserves audio only when all clips expose audio. Enforces per-job workspace paths, 200 MB total input, 250 MB output, 180-second assembly timeout and ffprobe validation. Captions and soundtrack generation remain future work.
+- **FFmpeg:** implemented assembly module joins 1–10 clips into a 30-second H.264 MP4 in landscape (1280×720), portrait (720×1280) or square (720×720); preserves audio only when all clips expose audio. Enforces per-job workspace paths, 200 MB total input, 250 MB output, 180-second assembly timeout and ffprobe validation. Captions and soundtrack generation remain future work.
 - **Temporary workspace:** private per-job temporary directory, restrictive permissions, safe path construction, bounded size and idempotent deletion on all exit paths.
 - **Delivery:** stream output or use temporary object storage only if required; use unguessable, expiring access.
 
