@@ -12,8 +12,9 @@
 - [x] Add job create/status/cancel API contract and safe public response schemas.
 - [x] Make job creation fail closed with HTTP 503 until a real executor is ready; no fake queued jobs or provider calls.
 - [x] Add secure temporary workspace foundation with path validation, symlink checks, size accounting and deterministic cleanup tests.
-- [x] Verify backend CI: Ruff and pytest passed (58 tests), including workspace and media safety tests.
+- [x] Verify backend CI: Ruff and pytest passed (60 tests), including workspace and media safety tests.
 - [x] Implement bounded FFmpeg/ffprobe assembly for 30-second 720P MP4 output.
+- [x] Expose FFmpeg and ffprobe availability in the API readiness response.
 - [x] Confirm FFmpeg and ffprobe are included in Render's native runtime.
 - [ ] Implement a bounded background execution path compatible with free hosting limits and process restarts.
 - [ ] Wire workspace cleanup into every execution exit path and verify orphan cleanup after process restarts.
