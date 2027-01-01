@@ -29,10 +29,12 @@ flowchart TD
 - **API:** validates requests, checks zero-cost eligibility, coordinates generation and exposes status/download access.
 - **Job state:** minimum transient status/progress only, with TTL; no durable user/project records.
 - **Storyboard planner:** deterministic local planner creates three 10-second scenes and continuity instructions without calling an LLM or consuming API credits. An optional LLM may be added only if its active-account $0 entitlement is verified.
-- **Video adapter:** generates real moving scenes using only a video model/API confirmed to be free for the configured account.
+- **Video adapter:** creates and polls real moving scenes using only a video model/API confirmed to be free for the configured account. Polling has a bounded timeout/backoff; ambiguous create submissions are never retried.
 - **FFmpeg:** implemented assembly module joins 1–10 clips into a 30-second H.264 MP4 in landscape (1280×720), portrait (720×1280) or square (720×720); preserves audio only when all clips expose audio. Enforces per-job workspace paths, 200 MB total input, 250 MB output, 180-second assembly timeout and ffprobe validation. Captions and soundtrack generation remain future work.
 - **Temporary workspace:** private per-job temporary directory, restrictive permissions, safe path construction, bounded size and idempotent deletion on all exit paths.
-- **Delivery:** stream output or use temporary object storage only if required; use unguessable, expiring access.
+- **Downloader:** fetches provider clips only from public HTTPS hosts, rejects redirects/private IPs, enforces content type and per-clip byte limits, then validates the media with ffprobe.
+- **Orchestrator:** creates three 10-second scenes sequentially, downloads them into the job workspace and assembles the final MP4. Failure/cancellation deletes the workspace; success returns it to the caller for delivery.
+- **Delivery:** process-local artifact registry with a five-minute TTL; `GET /jobs/{job_id}/download` streams the MP4 and deletes the workspace afterward. A periodic sweeper and application shutdown clean up expired artifacts.
 
 ## Current API contract
 
@@ -40,13 +42,15 @@ flowchart TD
 - `GET /ready`: reports API and generation readiness separately.
 - `GET /providers/status`: reports the Agnes allowlist and explicit free-access gate.
 - `POST /jobs`: validates a prompt but returns 503 `generation_pipeline_unavailable` until the complete executor and cleanup path are ready. It must not create an orphaned queued job or call a provider.
-- `GET /jobs/{job_id}`: returns status metadata only; never returns the prompt.
+- `GET /jobs/{job_id}`: returns status metadata only; never returns the prompt. Adds a download URL only when a completed artifact is registered.
+- `GET /jobs/{job_id}/download`: streams a completed MP4 and removes the workspace after response delivery.
 - `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
 - Job metadata is process-local, expires after 20 minutes by default and is lost on Render restart. This is a prototype lifecycle store, not durable queue infrastructure.
 - Temporary workspaces are created under the operating system temp directory with private permissions; path traversal and symlink roots are rejected. The executor must call cleanup in a finally block and enforce an explicit byte ceiling.
+- Completed artifacts remain process-local for five minutes by default. Download, expiry sweep or application shutdown deletes the whole workspace. Render restarts can still interrupt jobs because there is no durable queue.
 - `app.media.assemble_video` runs FFmpeg with argument arrays (never a shell), from the job workspace, and validates all clips and the resulting MP4 with ffprobe. The caller still owns workspace cleanup. Render's native runtime includes FFmpeg and ffprobe, so the service does not need a separate system-package installation.
 
-**Important:** Job creation is intentionally disabled. The API contract is being established before execution so the service cannot pretend that generation is running when it is not. Do not mark generation ready until a bounded executor, cancellation, timeout, restart handling and cleanup have been implemented and tested.
+**Important:** Job creation is intentionally disabled. The storyboard, provider adapter, downloader, assembler and delivery components exist, but the bounded executor is not yet connected to `POST /jobs`. Do not mark generation ready until that wiring, cancellation, timeout, restart handling and cleanup have been implemented and tested. Do not mark generation ready until a bounded executor, cancellation, timeout, restart handling and cleanup have been implemented and tested.
 
 ## Locked generation profile
 
