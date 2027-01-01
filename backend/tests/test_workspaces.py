@@ -54,5 +54,5 @@ def test_workspace_refuses_symlink_root(tmp_path: Path) -> None:
     real.mkdir()
     link = tmp_path / "link"
     link.symlink_to(real, target_is_directory=True)
-    with pytest.raises(ValueError, match="real directory"):
+    with pytest.raises(ValueError, match="symbolic link"):
         TemporaryWorkspace(root=link)
