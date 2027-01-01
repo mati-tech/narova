@@ -110,7 +110,7 @@ jobs:
           PY
 
   real-video:
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_zero_cost == true
+    if: (github.event_name == 'workflow_dispatch' && inputs.confirm_zero_cost == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[one-time-zero-cost-video-test]'))
     needs: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 40
