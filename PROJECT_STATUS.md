@@ -1,60 +1,66 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 2 — Cloud platform setup  
-**Overall status:** Frontend and Render API live; Neon project created; database credentials pending
+**Current phase:** Phase 2 — Cloud platform and product architecture  
+**Overall status:** Frontend and Render API live; switching to a privacy-first, no-library video-generation workflow
+
+## Product decision: generate, deliver, delete
+
+Narova is a temporary video-generation service, not a content-management platform.
+
+- [x] User confirmed that Narova should return the finished video and retain nothing permanently.
+- [x] Permanent user video libraries, project history and saved media are out of scope.
+- [ ] Define and implement automatic deletion for every temporary input, intermediate and output.
+- [ ] Add expiring job status/download tokens and cleanup for failed, abandoned and completed jobs.
+- [ ] Document provider-side retention and disclose third-party processing to users.
 
 ## Completed
-- [x] Repository inspected; initially empty.
-- [x] Product direction and cloud-first text-to-video scope documented.
-- [x] Grouped-commit policy established.
-- [x] React + TypeScript + Vite frontend shell and responsive landing page added.
-- [x] FastAPI backend with root, health and readiness endpoints added.
-- [x] Backend health tests and GitHub Actions CI added.
-- [x] Render Blueprint added for the API service.
-- [x] Fixed the Vite config TypeScript issue and backend Ruff line-length issue.
-- [x] Backend CI passed on commit `63e12ab`.
-- [x] Frontend TypeScript check and Vite production build passed.
-- [x] GitHub Pages deployment completed successfully on commit `10dad5f` (workflow run [#53107686047](https://github.com/mati-tech/narova/actions/runs/53107686047)).
-- [x] Architecture decision: Render for API/worker and Neon for PostgreSQL.
-- [x] Dedicated Neon project `narova` created in AWS Frankfurt (PostgreSQL 17); default branch is ready.
-- [x] Render free web service `narova-api` created in Frankfurt; first deployment started.
+- [x] React + TypeScript + Vite frontend shell and responsive landing page.
+- [x] FastAPI backend foundation with root, health and readiness endpoints.
+- [x] Backend health tests and GitHub Actions CI.
+- [x] GitHub Pages deployment completed successfully.
+- [x] Render API deployed; Render logs confirmed `/health` returned HTTP 200.
+- [x] Dedicated Neon project was provisioned during the earlier architecture phase; it is not required for the no-persistence MVP.
 
 ## Live services
 - **Frontend:** https://mati-tech.github.io/narova/
 - **Backend:** https://narova-api.onrender.com
 - **Render dashboard:** https://dashboard.render.com/web/srv-dcrlj7fb9u1s73avh84g
 
-Render deployment completed successfully. Render logs confirm the service started and its `/health` endpoint returned HTTP 200.
+The current prompt form is a frontend placeholder. It does not yet create a generation job or call an AI provider.
 
-The current prompt form is a visual frontend placeholder; it does not yet create projects or call AI services.
+## Architecture direction
+- Frontend: GitHub Pages.
+- API and asynchronous worker: Render.
+- LLM: provider adapter; begin with a free-tier text model for prompt expansion and scene planning.
+- Video generation: provider adapter; compare quality and per-second pricing before selecting the default.
+- FFmpeg: compose scenes, audio, subtitles and final MP4.
+- Job coordination: short-lived job state/queue with TTL; no durable user/project records.
+- Media: process in worker-local temporary space where possible; use temporary object storage only when necessary, with expiry and deletion.
+- Delivery: expiring download token/URL; delete output after download or a short maximum retention window.
+- Database: no persistent application database required for the MVP. Neon is provisioned but should remain unused until a concrete, user-approved need exists.
 
-## Verification
-- GitHub Pages workflow run #53107686047 completed with conclusion **success**, including build and deploy.
-- Backend CI passed on commit `63e12ab`.
-- Neon project and default branch creation confirmed.
-- Render deployment succeeded; initial deploy ID: `dep-dcrlj87b9u1s73avhb5g`. Render logs confirm `GET /health` returned HTTP 200.
-- Render service currently has frontend CORS, environment and Python version settings. Database connection secrets have not yet been added.
+## Privacy and deletion requirements
+- Do not persist prompts, uploaded source files, generated scenes, audio, video, user profiles or generation history.
+- Keep only the minimum job metadata required while a generation is in progress.
+- Apply a short TTL to job state and download access.
+- Delete temporary files after successful delivery, on failure/cancellation, and through a periodic orphan-cleanup task.
+- Ensure cleanup also runs after worker restarts; use TTLs as a second line of defence.
+- Do not claim that third-party AI providers delete data unless their current terms/API settings confirm it. Explain provider-side processing and retention clearly.
+- Redact prompts, file contents, signed URLs and credentials from logs.
 
 ## Remaining work
-- [ ] Add `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to the Render service's Environment page using the Neon dashboard's Connect panel. Keep both values secret.
-- [x] Deploy the API to Render and verify `/health` (HTTP 200).
-- [ ] Add SQLAlchemy database connection layer and Alembic migrations.
-- [ ] Add schema tests and database readiness check.
-- [ ] Implement authentication and owner-scoped project CRUD.
-- [ ] Commit a frontend package lockfile and switch CI from `npm install` to `npm ci`.
-- [ ] Select and configure object storage for generated media.
-- [ ] Add background jobs, generation providers and FFmpeg rendering.
+- [ ] Remove database assumptions from the application design and update Render configuration after verifying no code depends on them.
+- [ ] Implement a temporary job lifecycle and bounded background worker.
+- [ ] Add temporary upload handling and strict file-size/type limits.
+- [ ] Add LLM adapter and prompt-to-storyboard generation.
+- [ ] Evaluate real text-to-video providers using fixed quality test prompts.
+- [ ] Add FFmpeg assembly, preview and expiring download delivery.
+- [ ] Implement deterministic cleanup tests for success, failure, cancellation, timeout and worker restart.
+- [ ] Add abuse protection, rate limits and a cost ceiling before public launch.
 
 ## Next milestone
-Finish the secure Neon-to-Render connection, verify the live API, then add SQLAlchemy models and Alembic migrations before implementing authenticated project persistence.
+Build a working end-to-end vertical slice: prompt → structured scenes → one real AI video provider → FFmpeg output → temporary download → verified deletion. Start with a low-cost provider and make the model replaceable.
 
-## Current decisions and boundaries
-- **Frontend:** GitHub Pages.
-- **API and worker:** Render; the API service is created, worker will be added when job processing is implemented.
-- **Relational database:** dedicated Neon PostgreSQL project in Frankfurt.
-- **Runtime DB connection:** pooled URL.
-- **Migration DB connection:** direct/unpooled URL.
-- **Media storage:** provider decision pending; keep it behind an adapter.
-- Authentication implementation will be selected during Phase 2; do not assume Neon Managed Auth is configured.
-- Keep Narova separate from the offline video-clipping application and the Nova Market ecommerce project. Do not reuse the Nova Market database.
+## Separate projects
+Narova is text/story-to-video. It is not the offline PC application for extracting viral short clips from long videos, and it is not Nova Market.
