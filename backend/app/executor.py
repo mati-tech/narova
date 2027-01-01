@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import logging
+
+import httpx
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -20,6 +23,9 @@ from app.workspaces import TemporaryWorkspace
 DEFAULT_EXECUTION_TIMEOUT_SECONDS = 25 * 60
 DEFAULT_MAX_CONCURRENT_JOBS = 1
 DEFAULT_MAX_PENDING_JOBS = 1
+logger = logging.getLogger(__name__)
+
+
 class JobQueueFullError(RuntimeError):
     """Raised when the bounded in-memory execution queue is full."""
 
@@ -200,11 +206,45 @@ class JobExecutor:
             if workspace is not None:
                 workspace.cleanup()
             self._mark_failed(job_id, "generation_timeout")
-        except Exception:
+        except Exception as exc:
             if workspace is not None:
                 workspace.cleanup()
             self.artifact_store.cleanup(job_id)
-            self._mark_failed(job_id, "generation_failed")
+            error_code = self._classify_failure(exc)
+            if isinstance(exc, httpx.HTTPStatusError):
+                logger.warning(
+                    "Narova job %s failed at provider with HTTP %s",
+                    job_id,
+                    exc.response.status_code,
+                )
+            else:
+                logger.warning(
+                    "Narova job %s failed with %s",
+                    job_id,
+                    type(exc).__name__,
+                )
+            self._mark_failed(job_id, error_code)
+
+    @staticmethod
+    def _classify_failure(exc: Exception) -> str:
+        """Expose safe, actionable error codes without storing provider bodies."""
+        if isinstance(exc, httpx.HTTPStatusError):
+            status_code = exc.response.status_code
+            if status_code == 400:
+                return "provider_request_rejected"
+            if status_code == 401:
+                return "provider_authentication_failed"
+            if status_code == 402:
+                return "provider_insufficient_quota"
+            if status_code == 404:
+                return "provider_model_or_endpoint_not_found"
+            if status_code == 429:
+                return "provider_rate_limited"
+            if status_code >= 500:
+                return "provider_temporarily_unavailable"
+        if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
+            return "provider_timeout"
+        return "generation_failed"
 
     def _mark_failed(self, job_id: str, error_code: str) -> None:
         try:
