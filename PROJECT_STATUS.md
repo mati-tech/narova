@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 5 — Bounded job execution wired; awaiting free-provider entitlement  
-**Overall status:** Frontend and Render API deployed. Full media pipeline and bounded job executor are wired; job creation remains disabled only by the Agnes $0 account-verification gate. Agnes video generation is locked OFF pending account-level zero-cost verification.
+**Current phase:** Phase 5 — Full application wired; resolving Agnes API-key authentication  
+**Overall status:** Frontend and Render API deployed. Full media pipeline and bounded job executor are wired; job creation is enabled for testing; the first real request reached Agnes but failed with HTTP 401 because the configured API key was rejected. Agnes video generation is locked OFF pending account-level zero-cost verification.
 
 ## Locked target
 
@@ -32,7 +32,7 @@
 - [x] Job creation fails closed with HTTP 503 while the executor is unavailable; no fake queued jobs or provider requests are created.
 - [x] Added secure per-job temporary workspace: restrictive permissions on root and job directories, path traversal protection, symlink checks, size accounting and idempotent cleanup.
 - [x] Added startup cleanup of orphaned job workspaces after a process restart (single-worker deployment).
-- [x] Latest backend CI passed Ruff and pytest: 113 tests on commit `1aa3c4ec`.
+- [x] Latest backend CI passed Ruff and pytest: 119 tests on commit `9c80011`.
 - [x] Added FFmpeg/ffprobe assembly for a 30-second H.264 MP4 with landscape, portrait and square output, stream checks, safe filenames, file-size bounds, one-thread encoding and processing timeout.
 - [x] Added a deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no LLM API cost.
 - [x] Added bounded provider polling with exponential backoff; generation-create requests are never automatically retried after ambiguous failures.
@@ -86,7 +86,7 @@ References:
 
 ## Remaining — priority order
 
-- [x] Verify backend CI: Ruff and pytest passed (113 tests).
+- [x] Verify backend CI: Ruff and pytest passed (119 tests).
 - [x] Render smoke test confirms `/ready` reports FFmpeg and ffprobe installed.
 - [x] Render smoke test confirms browser CORS for `https://mati-tech.github.io` and `/providers/status` is reachable.
 - [x] Wire the media pipeline into a bounded executor with one active job, one queued job, hard timeout, cancellation and restart cleanup.
@@ -104,3 +104,13 @@ References:
 ## Privacy
 
 Temporary files and short-lived job state only. Never log prompts, media, signed URLs or credentials. Process-local state is lost on restart; jobs must fail safely rather than imply durable execution. Narova cleanup cannot guarantee deletion from third-party provider systems; provider retention must be reviewed and disclosed separately.
+
+## Latest real-provider integration test (2027-01-01)
+
+- [x] Enabled the Agnes Flash provider gate for a controlled integration attempt; no paid fallback is configured.
+- [x] Render accepted a real Narova job (`POST /jobs` returned 202).
+- [x] The provider returned HTTP 401; Agnes rejected the configured API key before generation. No video was produced.
+- [x] Added safe provider error classification and logs without exposing response bodies, prompts or API secrets.
+- [x] Frontend now explains provider authentication, insufficient quota, model-not-found, rate-limit and temporary provider errors.
+- [ ] Replace `AGNES_API_KEY` in Render with a valid active Agnes API key, then rerun the real 30-second test.
+- [ ] Confirm Agnes dashboard Usage/Billing remains at zero after the rejected 401 request.
