@@ -36,7 +36,7 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - GitHub Pages frontend and Render API deployed; frontend Pages build/deploy passed.
 - Render smoke workflow verified API health, FFmpeg, ffprobe and GitHub Pages CORS origin.
 - Agnes Video 2.5 Flash adapter with bounded asynchronous polling, backoff and no retry of ambiguous create requests.
-- Provider generation is **locked OFF** in Render (`AGNES_FREE_ACCESS_CONFIRMED=false`) until the exact model/API-key entitlement is confirmed as $0.
+- The Agnes Flash provider gate is enabled for integration testing (`AGNES_FREE_ACCESS_CONFIRMED=true`). The first real job was accepted by Narova but Agnes rejected its API key with HTTP 401 before generation. No paid fallback was attempted. Replace `AGNES_API_KEY` in Render with an active Agnes key before retrying.
 - Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
 - Secure per-job temporary workspace with restrictive permissions, safe child paths, size-limit checks and idempotent deletion.
 - Deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no external LLM/API cost.
@@ -47,6 +47,7 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Job API contract added: create/status/cancel routes, validation, safe public status schema and structured errors.
 - Automated tests cover path traversal, SSRF protections, file-size limits, provider polling, storyboard orchestration, MP4 assembly, artifact expiry and download cleanup.
 - Bounded in-process job executor is wired to the full media pipeline: one active job, one queued job, progress updates, 25-minute timeout, cancellation and sanitized failures.
+- First real 30-second integration attempt reached Agnes but failed with HTTP 401 (API key rejected); no video was generated. The executor now reports safe, actionable provider error codes.
 - Job creation returns HTTP 503 while the verified-free provider gate is off; it creates no job and makes no provider request. Once the exact Agnes Flash $0 entitlement is confirmed, the API can accept real jobs without another architecture change.
 - Automated tests cover provider gates, clip durations, storyboard planning, sequential generation, secure downloads, ephemeral job lifecycle, artifact delivery and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
@@ -72,7 +73,7 @@ A 30-second result requires multiple clips because Flash accepts at most 12 seco
 - `GET /jobs/{job_id}/download`: streams the completed MP4 and deletes its workspace after delivery.
 - `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
 
-The execution path is implemented, but real generation is intentionally locked until the provider account is verified as $0. No video-generation request has been submitted.
+The execution path is implemented, but real generation is intentionally locked until the provider account is verified as $0. A real generation request was submitted for integration testing; Agnes rejected authentication with HTTP 401 before creating a provider task.
 
 ## Architecture and hosting
 
