@@ -27,7 +27,13 @@ def completed_result(workspace: TemporaryWorkspace) -> GeneratedVideoFile:
     output.write_bytes(b"finished-video")
     plan = build_storyboard("A cinematic scene")
     scenes = tuple(
-        GeneratedScene(index, scene.purpose, f"v{index}", f"https://cdn.example/{index}.mp4", 10)
+        GeneratedScene(
+            index,
+            scene.purpose,
+            f"v{index}",
+            f"https://cdn.example/{index}.mp4",
+            10,
+        )
         for index, scene in enumerate(plan.scenes, start=1)
     )
     return GeneratedVideoFile(plan, scenes, output)
@@ -90,7 +96,7 @@ def test_executor_rejects_queue_overflow(tmp_path: Path) -> None:
     started = asyncio.Event()
     async def waiting_pipeline(prompt, *, provider, workspace, aspect_ratio, on_scene_complete):
         started.set()
-        await release.wait()
+        await asyncio.Event().wait()
         return completed_result(workspace)
 
     executor = JobExecutor(
