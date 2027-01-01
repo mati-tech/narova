@@ -57,7 +57,7 @@ The job store, executor queue and artifact registry are process-local and not du
 ## Provider plan and billing safety
 
 - **Video candidate:** `agnes-video-2.5-flash`, 720P, 4–12 seconds per clip. The public Agnes model reference describes a limited-time $0/second promotion, but that is not proof of the active API key's entitlement or a guaranteed free quota.
-- **Safety gate:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. The limited-time $0 promotion is described for default-user trial access; account-plan eligibility matters. Do not enable generation until the account console confirms that this exact model and key are on the $0 default-user offer and not on an Agent Plan or another billable credit path.
+- **Safety gate:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. The limited-time $0 promotion is described for default-user trial access; account-plan eligibility matters. Do not enable generation until the account console confirms that this exact model and key are on the $0 default-user offer and not on an Agent Plan or another billable credit path. The previous HTTP 401 is an authentication failure (invalid/deleted/malformed key); Agnes documents HTTP 402 for insufficient balance or quota.
 - **Paid model excluded:** Agnes Video 2.5 standard has an official published 720P list price of $0.025/second.
 - **Storyboard:** generated locally by deterministic rules; no LLM API key or text-model spend is needed for the initial product.
 - **Assembly:** FFmpeg/ffprobe for joining clips, audio and captions into a 30-second MP4.
