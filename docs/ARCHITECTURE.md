@@ -30,7 +30,7 @@ flowchart TD
 - **Job state:** minimum transient status/progress only, with TTL; no durable user/project records.
 - **LLM adapter:** converts the user's idea into a structured scene plan using an available free text-model quota.
 - **Video adapter:** generates real moving scenes using only a video model/API confirmed to be free for the configured account.
-- **FFmpeg:** joins generated clips, normalizes audio, adds optional captions and exports MP4.
+- **FFmpeg:** implemented assembly module joins 1–10 clips into a 30-second 720P H.264 MP4; preserves audio only when all clips expose audio. Enforces per-job workspace paths, 200 MB total input, 250 MB output, 180-second assembly timeout and ffprobe validation. Captions and soundtrack generation remain future work.
 - **Temporary workspace:** private per-job temporary directory, restrictive permissions, safe path construction, bounded size and idempotent deletion on all exit paths.
 - **Delivery:** stream output or use temporary object storage only if required; use unguessable, expiring access.
 
@@ -44,6 +44,7 @@ flowchart TD
 - `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
 - Job metadata is process-local, expires after 20 minutes by default and is lost on Render restart. This is a prototype lifecycle store, not durable queue infrastructure.
 - Temporary workspaces are created under the operating system temp directory with private permissions; path traversal and symlink roots are rejected. The executor must call cleanup in a finally block and enforce an explicit byte ceiling.
+- `app.media.assemble_video` runs FFmpeg with argument arrays (never a shell), from the job workspace, and validates all clips and the resulting MP4 with ffprobe. The caller still owns workspace cleanup.
 
 **Important:** Job creation is intentionally disabled. The API contract is being established before execution so the service cannot pretend that generation is running when it is not. Do not mark generation ready until a bounded executor, cancellation, timeout, restart handling and cleanup have been implemented and tested.
 
