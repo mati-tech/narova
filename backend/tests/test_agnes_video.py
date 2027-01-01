@@ -1,3 +1,6 @@
+import asyncio
+
+import httpx
 import pytest
 
 from app.providers.agnes_video import (
@@ -92,8 +95,6 @@ def test_wait_for_clip_polls_until_completed(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_wait_for_clip_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
-    import asyncio
-
     from app.providers.agnes_video import ProviderTimeoutError
 
     provider = AgnesVideoProvider(make_settings())
@@ -109,9 +110,6 @@ def test_wait_for_clip_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_get_clip_rejects_completed_task_without_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import asyncio
-    import httpx
-
     from app.providers.agnes_video import ProviderResponseError
 
     provider = AgnesVideoProvider(make_settings())
