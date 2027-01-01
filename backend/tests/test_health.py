@@ -20,4 +20,4 @@ def test_health_endpoint() -> None:
 def test_readiness_discloses_unconfigured_dependencies() -> None:
     response = client.get("/ready")
     assert response.status_code == 200
-    assert response.json()["checks"] == "not_configured"
+    assert response.json()["checks"] == "provider_or_media_tools_unavailable"
