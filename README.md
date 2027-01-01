@@ -34,7 +34,7 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Studio submits prompts and aspect ratio to the API, checks provider readiness without browser caching, polls job progress without stale status, supports cancellation and offers the temporary MP4 download. A readiness recheck is available if the provider state changes.
 - FastAPI backend foundation with health/readiness and provider status endpoints; API responses carrying ephemeral status are marked `Cache-Control: no-store, private` and `Pragma: no-cache`.
 - GitHub Pages frontend and Render API deployed; frontend Pages build/deploy passed.
-- Render smoke workflow verified API health, FFmpeg, ffprobe and GitHub Pages CORS origin.
+- Render smoke workflow verified API health, FFmpeg, ffprobe, GitHub Pages CORS, no-store headers, and safe rejection of `POST /jobs` while the provider gate is off.
 - Agnes Video 2.5 Flash adapter with bounded asynchronous polling, backoff and no retry of ambiguous create requests.
 - A controlled real integration attempt was accepted by Narova, but Agnes rejected the configured API key with HTTP 401 before creating a video task. No video was generated and no paid fallback was attempted. The live provider gate has now been set to `AGNES_FREE_ACCESS_CONFIRMED=false` while account eligibility and key authentication are reviewed.
 - Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
