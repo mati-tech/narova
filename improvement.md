@@ -11,9 +11,10 @@
 - [x] Add process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, prompt clearing and TTL cleanup tests.
 - [x] Add job create/status/cancel API contract and safe public response schemas.
 - [x] Make job creation fail closed with HTTP 503 until a real executor is ready; no fake queued jobs or provider calls.
-- [x] Add secure temporary workspace foundation with path validation, symlink checks, size accounting and deterministic cleanup tests.
+- [x] Add secure temporary workspace foundation with private permissions, path validation, symlink checks, size accounting and deterministic cleanup tests.
+- [x] Add startup orphan-workspace cleanup for the single-worker process-local deployment.
 - [x] Verify backend CI: Ruff and pytest passed (72 tests), including workspace, storyboard and media safety tests.
-- [x] Implement bounded FFmpeg/ffprobe assembly for 30-second H.264 MP4 output in landscape, portrait and square aspect ratios.
+- [x] Implement bounded FFmpeg/ffprobe assembly for 30-second H.264 MP4 output in landscape, portrait and square aspect ratios; cap encoder to one thread for the free instance.
 - [x] Add bounded provider polling and sequential three-scene orchestration behind the zero-cost gate.
 - [x] Add HTTPS-only, public-address-checked clip downloader with no redirects and strict byte/content-type limits.
 - [x] Connect scene generation, downloading and MP4 assembly into a single pipeline with failure/cancellation workspace cleanup.
