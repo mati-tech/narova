@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 1 — App skeleton and CI verification  
-**Overall status:** Frontend deployed; cloud backend/database setup pending
+**Current phase:** Phase 2 — Cloud platform setup  
+**Overall status:** Frontend live; Neon project created; Render API deployment started
 
 ## Completed
 - [x] Repository inspected; initially empty.
@@ -17,34 +17,44 @@
 - [x] Frontend TypeScript check and Vite production build passed.
 - [x] GitHub Pages deployment completed successfully on commit `10dad5f` (workflow run [#53107686047](https://github.com/mati-tech/narova/actions/runs/53107686047)).
 - [x] Architecture decision: Render for API/worker and Neon for PostgreSQL.
+- [x] Dedicated Neon project `narova` created in AWS Frankfurt (PostgreSQL 17); default branch is ready.
+- [x] Render free web service `narova-api` created in Frankfurt; first deployment started.
 
-## Live frontend
-- **GitHub Pages:** https://mati-tech.github.io/narova/
-- The current prompt form is a visual frontend placeholder; it does not yet create projects or call AI services.
+## Live services
+- **Frontend:** https://mati-tech.github.io/narova/
+- **Backend:** https://narova-api.onrender.com
+- **Render dashboard:** https://dashboard.render.com/web/srv-dcrlj7fb9u1s73avh84g
+
+The Render deployment was still building at the time of this update. The API health endpoint must be checked after the deployment finishes.
+
+The current prompt form is a visual frontend placeholder; it does not yet create projects or call AI services.
 
 ## Verification
-- GitHub Pages workflow run #53107686047 completed with conclusion **success**, including the build and deploy jobs.
+- GitHub Pages workflow run #53107686047 completed with conclusion **success**, including build and deploy.
 - Backend CI passed on commit `63e12ab`.
-- A Render API deployment has not yet been verified.
-- A dedicated Neon project/database has not yet been created or configured.
+- Neon project and default branch creation confirmed.
+- Render service creation confirmed; initial deploy ID: `dep-dcrlj87b9u1s73avhb5g`.
+- Render service currently has frontend CORS, environment and Python version settings. Database connection secrets have not yet been added.
 
-## Not yet done
-- [ ] Commit a frontend package lockfile and switch CI from `npm install` to `npm ci`.
-- [ ] Create a dedicated Neon project for Narova and configure its pooled and direct connection strings.
-- [ ] Design the PostgreSQL schema and Alembic migrations.
+## Remaining work
+- [ ] Add `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to the Render service's Environment page using the Neon dashboard's Connect panel. Keep both values secret.
+- [ ] Verify Render deployment and `/health`.
+- [ ] Add SQLAlchemy database connection layer and Alembic migrations.
+- [ ] Add schema tests and database readiness check.
 - [ ] Implement authentication and owner-scoped project CRUD.
-- [ ] Deploy the API to Render and verify its health endpoint.
-- [ ] Configure Render environment variables securely.
+- [ ] Commit a frontend package lockfile and switch CI from `npm install` to `npm ci`.
 - [ ] Select and configure object storage for generated media.
 - [ ] Add background jobs, generation providers and FFmpeg rendering.
 
 ## Next milestone
-Provision a dedicated Neon project for Narova, then implement the database connection layer, schema migrations and owner-scoped project persistence. Deploy the existing FastAPI foundation to Render and verify `/health`.
+Finish the secure Neon-to-Render connection, verify the live API, then add SQLAlchemy models and Alembic migrations before implementing authenticated project persistence.
 
 ## Current decisions and boundaries
 - **Frontend:** GitHub Pages.
-- **API and worker:** Render.
-- **Relational database:** Neon PostgreSQL.
+- **API and worker:** Render; the API service is created, worker will be added when job processing is implemented.
+- **Relational database:** dedicated Neon PostgreSQL project in Frankfurt.
+- **Runtime DB connection:** pooled URL.
+- **Migration DB connection:** direct/unpooled URL.
 - **Media storage:** provider decision pending; keep it behind an adapter.
-- Authentication implementation will be selected during Phase 2; do not assume Neon Managed Auth is already configured.
+- Authentication implementation will be selected during Phase 2; do not assume Neon Managed Auth is configured.
 - Keep Narova separate from the offline video-clipping application and the Nova Market ecommerce project. Do not reuse the Nova Market database.

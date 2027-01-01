@@ -6,17 +6,18 @@ Narova is an AI-assisted video creation platform in development. Its goal is to 
 
 ## Live preview
 
-The frontend is deployed on GitHub Pages:
+**Frontend:** https://mati-tech.github.io/narova/
 
-**https://mati-tech.github.io/narova/**
+**Backend API:** https://narova-api.onrender.com
 
 ## Current implementation
 
 - Responsive React + TypeScript + Vite landing page.
 - FastAPI backend foundation with system health and readiness endpoints.
 - Backend health tests and GitHub Actions CI workflow.
-- GitHub Pages frontend deployment workflow; latest deployment verified successful.
-- Render Blueprint for the API service.
+- GitHub Pages frontend deployment verified successful.
+- Dedicated Neon PostgreSQL project created in Frankfurt.
+- Render API service created; first deployment was in progress at the last status check.
 
 The prompt form is currently a frontend placeholder. It does not yet create or save a project, and AI generation is not connected.
 
@@ -53,7 +54,7 @@ The prompt form is currently a frontend placeholder. It does not yet create or s
 ## Deployment status
 
 - **GitHub Pages:** frontend deployment verified successful.
-- **Render:** Blueprint is present; live API deployment is not yet verified.
-- **Neon:** selected as the database platform; a dedicated Narova project has not yet been created or configured.
+- **Render:** `narova-api` service created in Frankfurt; first deployment was in progress at the latest check.
+- **Neon:** dedicated PostgreSQL 17 project and default branch created in Frankfurt. The Render service still needs its pooled and direct database connection secrets.
 
-The frontend is a deployed landing-page foundation, not a functioning video-generation application. No production database, AI provider credentials or Render environment secrets have been configured yet.
+The frontend is a deployed landing-page foundation, not a functioning video-generation application. No AI provider credentials, authentication flow, project CRUD or media storage integration have been configured yet.
