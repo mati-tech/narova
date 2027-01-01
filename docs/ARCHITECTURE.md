@@ -31,7 +31,7 @@ flowchart TD
 - **LLM adapter:** converts the user's idea into a structured scene plan using an available free text-model quota.
 - **Video adapter:** generates real moving scenes using only a video model/API confirmed to be free for the configured account.
 - **FFmpeg:** joins generated clips, normalizes audio, adds optional captions and exports MP4.
-- **Temporary workspace:** per-job temporary files, deleted on all exit paths.
+- **Temporary workspace:** private per-job temporary directory, restrictive permissions, safe path construction, bounded size and idempotent deletion on all exit paths.
 - **Delivery:** stream output or use temporary object storage only if required; use unguessable, expiring access.
 
 ## Current API contract
@@ -43,6 +43,7 @@ flowchart TD
 - `GET /jobs/{job_id}`: returns status metadata only; never returns the prompt.
 - `DELETE /jobs/{job_id}`: cancels an active ephemeral job and clears its prompt.
 - Job metadata is process-local, expires after 20 minutes by default and is lost on Render restart. This is a prototype lifecycle store, not durable queue infrastructure.
+- Temporary workspaces are created under the operating system temp directory with private permissions; path traversal and symlink roots are rejected. The executor must call cleanup in a finally block and enforce an explicit byte ceiling.
 
 **Important:** Job creation is intentionally disabled. The API contract is being established before execution so the service cannot pretend that generation is running when it is not. Do not mark generation ready until a bounded executor, cancellation, timeout, restart handling and cleanup have been implemented and tested.
 
