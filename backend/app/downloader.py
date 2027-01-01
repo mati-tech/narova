@@ -123,6 +123,10 @@ async def download_video_clip(
                                 "Provider clip exceeds the download size limit."
                             )
                         file.write(chunk)
+    except asyncio.CancelledError:
+        if created:
+            destination.unlink(missing_ok=True)
+        raise
     except MediaDownloadError:
         if created:
             destination.unlink(missing_ok=True)
