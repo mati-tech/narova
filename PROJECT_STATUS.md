@@ -18,6 +18,7 @@
 - [x] Frontend and FastAPI foundation deployed.
 - [x] Connected the frontend studio to readiness, job creation, progress polling, cancellation and MP4 download APIs.
 - [x] Frontend GitHub Pages build and deployment passed on commit `a9ac71f`.
+- [x] Render smoke workflow passed: API healthy, FFmpeg/ffprobe present, CORS valid; provider/generation remain disabled as intended.
 - [x] Agnes Video 2.5 Flash adapter scaffold and API payload/polling path implemented.
 - [x] Paid Agnes Video 2.5 model rejected by the adapter allowlist.
 - [x] Provider disabled by default; explicit free-access gate required.
@@ -86,8 +87,8 @@ References:
 ## Remaining — priority order
 
 - [x] Verify backend CI: Ruff and pytest passed (113 tests).
-- [ ] Verify the latest Render deployment reports both FFmpeg and ffprobe as available through `/ready`; the API now exposes these checks.
-- [ ] Confirm browser-to-API CORS and readiness status from the live GitHub Pages origin.
+- [x] Render smoke test confirms `/ready` reports FFmpeg and ffprobe installed.
+- [x] Render smoke test confirms browser CORS for `https://mati-tech.github.io` and `/providers/status` is reachable.
 - [x] Wire the media pipeline into a bounded executor with one active job, one queued job, hard timeout, cancellation and restart cleanup.
 - [x] Connect executor progress, cancellation and workspace cleanup to the API's job lifecycle.
 - [ ] Verify Agnes Flash $0 entitlement and quota in the account console without submitting a generation request.
