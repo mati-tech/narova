@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 5 — Integrated application; provider authentication and $0 account eligibility unresolved  
-**Overall status:** Frontend and Render API are deployed. The media pipeline and bounded executor are wired. One real integration request reached Agnes but was rejected with HTTP 401 before a video task was created. Agnes documents 401 as invalid/deleted/malformed API key and 402 as insufficient balance or quota. The provider gate is OFF; the latest Render deployment and post-deploy smoke test confirm generation is disabled.
+**Current phase:** Phase 5 — Integrated application; new Agnes key configured, authentication and $0 account eligibility still unverified  
+**Overall status:** Frontend and Render API are deployed. The media pipeline and bounded executor are wired. The user reports replacing the Agnes key in Render; Render confirms the `AGNES_API_KEY` variable exists, and the resulting Render deployment is live. Render does not expose secret values for audit, so the key itself has not been inspected. Agnes documentation does not identify a safe authentication-only endpoint; no video-generation request has been sent with the new key. The provider gate remains OFF.
 
 ## Locked target
 
@@ -53,7 +53,7 @@ Agnes public documentation confirms the standard `agnes-video-2.5` model has a 7
 
 Agnes's public model reference describes `agnes-video-2.5-flash` as a limited-time $0/second promotion, but this does not prove that the configured API key has that entitlement or a guaranteed free quota. A missing payment card is not sufficient proof that no credits or other balance can be consumed.
 
-**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` has been saved in Render. A prior controlled request was submitted, but Agnes returned HTTP 401 before a provider task was created; no video was generated. Public references describe a limited-time $0/second offer for default-user trial access. Agent Plan usage is not eligible for the model-level free offer. Confirm the account's plan and exact key entitlement before any further live generation attempt. The app has no paid fallback, but account-level billing eligibility must still be established.
+**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` remains in Render. The user has supplied a new key in the Render dashboard; the `AGNES_API_KEY` variable name is present and the environment update deployment is live. Secret values are not readable through the Render audit interface. No documented safe auth-only check was found, so the new key has not been tested against a generation endpoint. Do not send a video request until the account console confirms that this exact model/key is covered by the $0 default-user offer and is not on an Agent Plan or another billable credit path. The app has no paid fallback.
 
 References:
 - [Agnes Video 2.5 official API and billing documentation](https://agnes-ai.com/en/docs/agnes-video-25)
@@ -93,7 +93,7 @@ References:
 - [x] Render smoke test confirms browser CORS for `https://mati-tech.github.io` and `/providers/status` is reachable.
 - [x] Wire the media pipeline into a bounded executor with one active job, one queued job, hard timeout, cancellation and restart cleanup.
 - [x] Connect executor progress, cancellation and workspace cleanup to the API's job lifecycle.
-- [ ] Verify Agnes Flash $0 entitlement and quota in the account console without submitting a generation request.
+- [ ] User to verify in Agnes console that `agnes-video-2.5-flash` and this personal API key are eligible for the default-user $0 offer, with no Agent Plan / billable credit path; check remaining free quota.
 - [x] Avoid LLM charges in the MVP by adding a deterministic local storyboard planner; optional LLM enhancement remains deferred unless a $0 entitlement is verified.
 - [x] Implement sequential multi-clip orchestration and bounded polling; real provider requests remain locked until account-level $0 entitlement is verified.
 - [x] Implement the FFmpeg assembly module.
@@ -115,5 +115,14 @@ Temporary files and short-lived job state only. Never log prompts, media, signed
 - [x] Added safe provider error classification and logs without exposing response bodies, prompts or API secrets.
 - [x] Frontend now explains provider authentication, insufficient quota, model-not-found, rate-limit and temporary provider errors; Pages build/deploy passed on commit `c049ca1`.
 - [ ] Confirm the Agnes account is on default-user trial access (not Agent Plan) and the model/key still show $0/second in the account console.
-- [ ] Confirm the configured API key is active and correct without sharing it in chat.
+- [x] User reports replacing the Agnes API key in Render; Render confirms the variable is configured and the environment update deployment is live. The secret value is not exposed to the audit, and authentication remains unverified.
 - [ ] After both checks, manually dispatch the live-video workflow with its explicit zero-cost confirmation, then verify output duration and cleanup.
+
+
+## Latest key configuration check (2027-01-01)
+
+- [x] User reports adding the new personal Agnes API key to Render's `AGNES_API_KEY` environment variable.
+- [x] Render's environment-variable listing confirms the variable name is present; secret values remain hidden and were not read or logged.
+- [x] Render environment update deployment `dep-dcrofinlk1mc73ap3pag` reached `live`.
+- [x] `AGNES_FREE_ACCESS_CONFIRMED` remains false; no generation request was sent and no provider task or charge was initiated during this check.
+- [ ] Confirm the Agnes console shows default-user free eligibility and $0 pricing/quota for `agnes-video-2.5-flash` with this key. Agnes documents no separate auth-only check; after $0 eligibility is confirmed, a controlled minimal video request can validate the key.
