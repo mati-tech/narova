@@ -9,13 +9,15 @@
 - [x] Disable Agnes generation until account-level $0 entitlement is verified.
 - [x] Add provider and clip-duration tests.
 - [x] Add process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, prompt clearing and TTL cleanup tests.
-- [ ] Add job create/status/cancel API routes and safe public response schemas.
+- [x] Add job create/status/cancel API contract and safe public response schemas.
+- [x] Make job creation fail closed with HTTP 503 until a real executor is ready; no fake queued jobs or provider calls.
+- [ ] Verify CI for latest job API commits and fix any failures.
 - [ ] Implement a bounded background execution path compatible with free hosting limits and process restarts.
 - [ ] Verify exact Agnes Flash model pricing, entitlement and remaining quota in the account console without submitting a generation request.
 - [ ] Confirm the free LLM model and account-level zero-cost entitlement.
 - [ ] Implement quota-safe multi-clip generation for 30 seconds, only after video billing is verified.
 - [ ] Assemble MP4 with FFmpeg and provide expiring download.
-- [ ] Connect frontend prompt/progress/download flow to the API.
+- [ ] Connect frontend prompt/progress/download flow to the API only after real job execution is ready.
 - [ ] Test deterministic deletion across every exit path.
 - [ ] Run a real short video API test only after explicit $0 account verification.
 
@@ -33,4 +35,5 @@
 - Frontend: https://mati-tech.github.io/narova/
 - Backend: https://narova-api.onrender.com
 - Agnes generation gate: false pending account verification.
-- Job store: implemented in source; API routes and worker not yet connected.
+- Job store: process-local and ephemeral.
+- Job API contract: implemented; job creation disabled until execution is complete.
