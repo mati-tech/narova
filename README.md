@@ -47,14 +47,14 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Job creation intentionally returns HTTP 503 until the execution pipeline is genuinely ready; it does not create a fake queued job or call an external provider.
 - Automated tests cover provider gates, clip durations, storyboard planning, sequential generation, secure downloads, ephemeral job lifecycle, artifact delivery and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
-The job store and artifact registry are process-local and not durable. Their state is lost on a Render restart. The generation, download and cleanup components are implemented, but job creation remains disabled until a bounded executor is wired into the API and the free-provider account entitlement is verified.
+The job store and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The generation, download and cleanup components are implemented, but job creation remains disabled until a bounded executor is wired into the API and the free-provider account entitlement is verified.
 
 ## Provider plan and billing safety
 
 - **Video candidate:** `agnes-video-2.5-flash`, 720P, 4–12 seconds per clip. The public Agnes model reference describes a limited-time $0/second promotion, but that is not proof of the active API key's entitlement or a guaranteed free quota.
 - **Safety gate:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. Do not enable generation until the account console confirms that this exact model and key are charged $0, with no paid credits or fallback billing path.
 - **Paid model excluded:** Agnes Video 2.5 standard has an official published 720P list price of $0.025/second.
-- **LLM:** choose a free text model only after verifying its account-level pricing and quota.
+- **Storyboard:** generated locally by deterministic rules; no LLM API key or text-model spend is needed for the initial product.
 - **Assembly:** FFmpeg/ffprobe for joining clips, audio and captions into a 30-second MP4.
 
 A 30-second result requires multiple clips because Flash accepts at most 12 seconds per request. Free/default API limits may be dynamic; there is no verified guaranteed daily allowance yet.
