@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -112,3 +113,29 @@ class TemporaryWorkspace:
         ):
             raise ValueError("Workspace names must be simple path components.")
         return value
+
+
+
+def cleanup_orphan_workspaces(root: str | Path | None = None) -> int:
+    """Remove old process-local job directories after an application restart.
+
+    This is safe for Narova's current single-worker Render service: no job from
+    the previous process can still be active. Only job-prefixed directories
+    inside the dedicated Narova temp root are touched.
+    """
+    target = (
+        Path(root)
+        if root is not None
+        else Path(tempfile.gettempdir()) / "narova"
+    )
+    if target.is_symlink() or not target.is_dir():
+        return 0
+    removed = 0
+    for child in target.iterdir():
+        if child.name.startswith("job-") and child.is_symlink():
+            child.unlink()
+            removed += 1
+        elif child.name.startswith("job-") and child.is_dir():
+            shutil.rmtree(child)
+            removed += 1
+    return removed
