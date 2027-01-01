@@ -13,26 +13,22 @@
 - [x] Backend health tests added.
 - [x] GitHub Pages and backend CI workflows added.
 - [x] Render Blueprint added for API service.
-- [x] First hosted CI runs inspected and failure causes identified.
-- [x] Fixed the Vite config Node typing issue by making the Pages base path explicit.
-- [x] Fixed the backend Ruff line-length failure.
+- [x] Fixed the Vite config TypeScript issue and backend Ruff line-length issue.
+- [x] Backend CI passed on commit 63e12ab.
 
 ## Verification
-The first hosted CI run exposed two code-quality/build issues:
-- Frontend TypeScript could not resolve the Node `process` type in `vite.config.ts`.
-- Backend Ruff rejected a long FastAPI declaration line.
-
-Both issues have been corrected in the latest commit. The follow-up GitHub Actions runs must complete before Phase 1 is marked verified. The frontend build workflow uses `npm install` until a reproducible lockfile is added.
+- Frontend TypeScript check and Vite production build both passed.
+- GitHub Pages setup then failed because the repository did not yet have a Pages site configured (GitHub API returned 404 from the Pages site lookup).
+- Updated the Pages workflow to request automatic Pages enablement using its existing pages:write permission. The next workflow run must confirm that repository policy permits this.
 
 ## Not yet done
+- [ ] Verify GitHub Pages enablement and deployment.
 - [ ] Commit frontend package lockfile and switch CI to `npm ci`.
-- [ ] Confirm frontend typecheck and production build pass.
-- [ ] Confirm backend Ruff and pytest pass.
-- [ ] Configure GitHub Pages source and custom domain, if desired.
+- [ ] Configure custom domain if desired.
 - [ ] Create/configure Supabase project, Auth, schema and storage.
 - [ ] Configure Render environment variables and verify API deployment.
 - [ ] Implement authentication and project CRUD.
 - [ ] Implement script/storyboard and generation pipeline.
 
 ## Next milestone
-Finish Phase 1 hosted verification. Then begin Phase 2: Supabase authentication, database migrations and secure project CRUD.
+Complete frontend deployment verification, then begin Phase 2: Supabase authentication, database migrations and secure project CRUD.

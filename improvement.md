@@ -3,17 +3,17 @@
 ## P0 — Foundation and MVP
 - [x] React + TypeScript + Vite frontend shell.
 - [x] Responsive landing page and application shell.
-- [x] GitHub Pages deployment workflow.
 - [x] FastAPI backend and health/readiness endpoints.
 - [x] CORS configuration from environment.
 - [x] Backend lint/test configuration and health tests.
-- [x] Backend CI workflow.
+- [x] Backend CI workflow; hosted checks passed on commit 63e12ab.
 - [x] Render Blueprint for API service.
-- [x] Inspect first hosted CI failures and fix the reported TypeScript/Ruff issues.
-- [ ] Commit npm lockfile and switch frontend CI to `npm ci`.
-- [ ] Verify frontend typecheck and production build on GitHub Actions.
-- [ ] Verify backend Ruff and pytest on GitHub Actions.
-- [ ] Configure GitHub Pages source and custom domain.
+- [x] Fix initial frontend TypeScript and backend Ruff failures.
+- [x] Frontend typecheck and production build passed.
+- [x] Update Pages workflow to attempt automatic Pages enablement.
+- [ ] Verify GitHub Pages deployment.
+- [ ] Commit npm lockfile and switch CI to `npm ci`.
+- [ ] Configure custom domain if desired.
 - [ ] Supabase Auth integration.
 - [ ] SQLAlchemy models and Alembic migrations.
 - [ ] Project CRUD with ownership tests.
