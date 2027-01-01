@@ -36,11 +36,12 @@ jobs:
           base = "https://narova-api.onrender.com"
           origin = "https://mati-tech.github.io"
 
-          def request(path, method="GET", extra_headers=None):
+          def request(path, method="GET", extra_headers=None, body=None):
               headers = {"Origin": origin}
               if extra_headers:
                   headers.update(extra_headers)
-              req = Request(base + path, headers=headers, method=method)
+              data = json.dumps(body).encode() if body is not None else None
+              req = Request(base + path, data=data, headers=headers, method=method)
               return urlopen(req, timeout=15)
 
           for attempt in range(24):
@@ -83,6 +84,20 @@ jobs:
               provider = json.loads(response.read())
               assert isinstance(provider.get("enabled"), bool)
               assert provider.get("generation_budget_usd") == 0
+
+          if provider["enabled"] is False:
+              try:
+                  with request(
+                      "/jobs",
+                      method="POST",
+                      extra_headers={"Content-Type": "application/json"},
+                      body={"prompt": "zero-cost safety smoke probe", "aspect_ratio": "16:9"},
+                  ):
+                      raise AssertionError("Disabled provider unexpectedly accepted a job.")
+              except HTTPError as error:
+                  assert error.code == 503
+                  payload = json.loads(error.read())
+                  assert payload.get("detail", {}).get("code") == "generation_pipeline_unavailable"
 
           print({
               "api": "healthy",
