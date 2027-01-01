@@ -8,8 +8,8 @@ from __future__ import annotations
 import threading
 import time
 import uuid
-from dataclasses import dataclass
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Literal
 
 JobStatus = Literal["queued", "processing", "completed", "failed", "cancelled"]
