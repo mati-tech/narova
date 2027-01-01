@@ -30,7 +30,8 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 
 ## Current implementation
 
-- Responsive React + TypeScript + Vite landing page.
+- Responsive React + TypeScript + Vite studio deployed on GitHub Pages.
+- Studio submits prompts and aspect ratio to the API, checks provider readiness, polls job progress, supports cancellation and offers the temporary MP4 download.
 - FastAPI backend foundation with health/readiness and provider status endpoints.
 - GitHub Pages frontend and Render API foundation deployed.
 - Agnes Video 2.5 Flash adapter with bounded asynchronous polling, backoff and no retry of ambiguous create requests.
