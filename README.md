@@ -31,8 +31,8 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 ## Current implementation
 
 - Responsive React + TypeScript + Vite studio deployed on GitHub Pages.
-- Studio submits prompts and aspect ratio to the API, checks provider readiness, polls job progress, supports cancellation and offers the temporary MP4 download.
-- FastAPI backend foundation with health/readiness and provider status endpoints.
+- Studio submits prompts and aspect ratio to the API, checks provider readiness without browser caching, polls job progress without stale status, supports cancellation and offers the temporary MP4 download. A readiness recheck is available if the provider state changes.
+- FastAPI backend foundation with health/readiness and provider status endpoints; API responses carrying ephemeral status are marked `Cache-Control: no-store, private` and `Pragma: no-cache`.
 - GitHub Pages frontend and Render API deployed; frontend Pages build/deploy passed.
 - Render smoke workflow verified API health, FFmpeg, ffprobe and GitHub Pages CORS origin.
 - Agnes Video 2.5 Flash adapter with bounded asynchronous polling, backoff and no retry of ambiguous create requests.
@@ -52,7 +52,7 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Job creation returns HTTP 503 while the verified-free provider gate is off; it creates no job and makes no provider request. Once the exact Agnes Flash $0 entitlement is confirmed, the API can accept real jobs without another architecture change.
 - Automated tests cover provider gates, clip durations, storyboard planning, sequential generation, secure downloads, ephemeral job lifecycle, artifact delivery and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
-The job store, executor queue and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The full generation, download and cleanup pipeline is wired; job creation is disabled while the provider key and exact $0 account eligibility are unresolved. The most recent live smoke check had the gate enabled; the flag has since been set false and the Render deployment is being rolled forward.
+The job store, executor queue and artifact registry are process-local and not durable. Their state is lost on a Render restart. Startup removes orphaned temporary job directories from the previous process. The full generation, download and cleanup pipeline is wired; job creation is disabled while the provider key and exact $0 account eligibility are unresolved. The latest Render deployment is live, and the post-deploy smoke check confirms both provider and generation gates are false.
 
 ## Provider plan and billing safety
 
