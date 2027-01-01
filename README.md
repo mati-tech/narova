@@ -37,12 +37,13 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Provider generation is **locked OFF** in Render until the exact model/API-key entitlement is confirmed as $0.
 - Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
 - Secure per-job temporary workspace with restrictive permissions, safe child paths, size-limit checks and idempotent deletion.
-- FFmpeg/ffprobe assembly module for a 30-second 720P H.264 MP4, with bounded clip count, input/output sizes, processing timeouts, safe filenames and stream validation.
+- Deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no external LLM/API cost.
+- FFmpeg/ffprobe assembly module for a 30-second H.264 MP4 in landscape, portrait or square format, with bounded clip count, input/output sizes, processing timeouts, safe filenames and stream validation.
 - Render's native runtime already provides FFmpeg and ffprobe; no extra system package or paid service is required.
 - Job API contract added: create/status/cancel routes, validation, safe public status schema and structured errors.
 - Workspace and media tests cover path traversal, symlinks, file-size limits, duration/stream validation and isolated FFmpeg execution.
 - Job creation intentionally returns HTTP 503 until the execution pipeline is genuinely ready; it does not create a fake queued job or call an external provider.
-- Automated tests cover provider gates, clip durations, ephemeral job lifecycle, job API safety and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
+- Automated tests cover provider gates, clip durations, storyboard planning, ephemeral job lifecycle, job API safety and media assembly. CI results are tracked in [Project Status](PROJECT_STATUS.md).
 
 The job store is in-memory and not durable. Its state is lost on a Render restart. Job creation remains disabled until bounded execution, delivery and cleanup are implemented.
 
