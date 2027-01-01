@@ -47,7 +47,7 @@ class JobExecutor:
         timeout_seconds: float = DEFAULT_EXECUTION_TIMEOUT_SECONDS,
         pipeline: PipelineCallable = generate_video_file,
     ) -> None:
-        if max_concurrent_jobs < 1 or max_pending_jobs < 0 or timeout_seconds < 1:
+        if max_concurrent_jobs < 1 or max_pending_jobs < 0 or timeout_seconds <= 0:
             raise ValueError("Executor limits must be positive.")
         self.job_store = job_store
         self.artifact_store = artifact_store
