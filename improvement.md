@@ -14,19 +14,23 @@
 - [x] Add secure temporary workspace foundation with path validation, symlink checks, size accounting and deterministic cleanup tests.
 - [x] Verify backend CI: Ruff and pytest passed (72 tests), including workspace, storyboard and media safety tests.
 - [x] Implement bounded FFmpeg/ffprobe assembly for 30-second H.264 MP4 output in landscape, portrait and square aspect ratios.
+- [x] Add bounded provider polling and sequential three-scene orchestration behind the zero-cost gate.
+- [x] Add HTTPS-only, public-address-checked clip downloader with no redirects and strict byte/content-type limits.
+- [x] Connect scene generation, downloading and MP4 assembly into a single pipeline with failure/cancellation workspace cleanup.
+- [x] Add five-minute ephemeral artifact storage, download route, periodic expiry sweep and shutdown cleanup.
 - [x] Add deterministic three-scene storyboard planning without paid LLM calls.
 - [x] Expose FFmpeg and ffprobe availability in the API readiness response.
 - [x] Confirm FFmpeg and ffprobe are included in Render's native runtime.
-- [ ] Implement a bounded background execution path compatible with free hosting limits and process restarts.
-- [ ] Wire workspace cleanup into every execution exit path and verify orphan cleanup after process restarts.
+- [ ] Wire the media pipeline and artifact publishing into a bounded job executor compatible with free hosting limits and process restarts.
+- [ ] Connect executor progress/cancellation and verify orphan cleanup after process restarts.
 - [ ] Verify exact Agnes Flash model pricing, entitlement and remaining quota in the account console without submitting a generation request.
 - [x] Remove LLM spend from the initial storyboard path with deterministic local planning; optional LLM enhancement remains deferred.
-- [ ] Implement quota-safe multi-clip generation for 30 seconds, only after video billing is verified.
+- [x] Implement sequential three-scene orchestration; keep actual provider calls disabled until account-level $0 entitlement is verified.
 - [x] Implement FFmpeg MP4 assembly.
-- [ ] Connect assembly to the real executor and provide expiring download.
+- [x] Implement expiring MP4 download delivery; connect artifact publishing to the executor.
 - [ ] Verify `/ready` reports FFmpeg and ffprobe available in the deployed service.
 - [ ] Connect frontend prompt/progress/download flow to the API only after real job execution is ready.
-- [ ] Test deterministic deletion across every exit path.
+- [ ] Test end-to-end deletion across every executor exit path, including process restart.
 - [ ] Run a real short video API test only after explicit $0 account verification.
 
 ## Product invariants
