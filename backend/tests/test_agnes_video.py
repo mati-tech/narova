@@ -5,7 +5,7 @@ from app.providers.agnes_video import (
     AgnesVideoProvider,
     PaidOrUnknownModelError,
     ProviderDisabledError,
-    frames_for_duration,
+    normalize_clip_duration,
 )
 from app.settings import Settings
 
@@ -51,12 +51,12 @@ def test_only_verified_agnes_host_is_allowed() -> None:
         provider.assert_zero_cost_enabled()
 
 
-def test_frame_count_obeys_provider_constraint() -> None:
-    frames = frames_for_duration(5)
-    assert frames <= 441
-    assert (frames - 1) % 8 == 0
+@pytest.mark.parametrize("seconds", [4, 5, 8, 12])
+def test_supported_clip_durations_are_normalized(seconds: int) -> None:
+    assert normalize_clip_duration(seconds) == str(seconds)
 
 
-def test_single_clip_duration_is_bounded() -> None:
+@pytest.mark.parametrize("seconds", [0, 3, 13, 30, 5.5])
+def test_unsupported_clip_durations_are_rejected(seconds: float) -> None:
     with pytest.raises(ValueError):
-        frames_for_duration(30)
+        normalize_clip_duration(seconds)
