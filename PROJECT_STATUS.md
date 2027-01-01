@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 2 — Current free video provider adapter  
-**Overall status:** Frontend and Render API live; Agnes Video 2.5 Flash adapter updated, but generation remains disabled pending deployment and a controlled free-promotion test.
+**Current phase:** Phase 2 — Provider safety and ephemeral generation workflow  
+**Overall status:** Frontend and Render API deployed. Agnes adapter is present, but video generation is intentionally locked OFF until the exact Flash model price and account entitlement are verified.
 
 ## Locked target
 
@@ -16,20 +16,38 @@
 ## Completed
 
 - [x] Frontend and FastAPI foundation deployed.
-- [x] Server-side Agnes adapter updated to current agnes-video-2.5-flash API shape.
-- [x] Paid Agnes Video 2.5 model rejected.
-- [x] Retired agnes-video-v2.0 removed from the allowlist.
-- [x] Provider disabled by default; explicit free-promotion confirmation required.
-- [x] Safe provider-status endpoint; no credentials exposed.
+- [x] Agnes Video 2.5 Flash adapter scaffold and API payload/polling path implemented.
+- [x] Paid Agnes Video 2.5 model rejected by the adapter allowlist.
+- [x] Legacy Agnes Video v2.0 removed from the allowlist.
+- [x] Provider disabled by default; explicit free-access gate required.
+- [x] Render deployment for commit 83c372c confirmed live.
+- [x] Render application logs show repeated successful `GET /health` responses (HTTP 200).
+- [x] Agnes free-access confirmation flag set to **false** until account-level zero-price entitlement is verified.
 - [x] Unit tests cover provider gates and 4–12 second clip duration constraints.
 
-## Provider integration status
+## Provider verification — BLOCKED
 
-Agnes currently documents Agnes Video 2.5 Flash as a 720P model with a limited-time $0/second promotion. Its list price is $0.025/second, so the promotion must be treated as temporary and must not be assumed permanent. The paid non-Flash Video 2.5 model is excluded.
+Agnes public documentation confirms the standard `agnes-video-2.5` model has a 720P list price of **$0.025/second**. Do not use that paid model.
 
-Flash accepts 4–12 second clips. A 30-second final video therefore requires at least three generation requests (for example 12 + 12 + 6 seconds), followed by local assembly. Free/default video API capacity is limited, so throughput and queue availability are not guaranteed.
+Agnes's public model reference identifies `agnes-video-2.5-flash` as a 720P Flash video model and describes a limited-time $0/second promotion, but current public documentation also says free/default video RPM is dynamically determined. Public information does not establish a guaranteed free daily video allowance or prove that this specific API key receives a $0 charge. A missing payment card is not sufficient proof that no credits or other balance can be consumed.
 
-The API adapter uses POST /v1/videos with the current Flash payload and polls /agnesapi using both video_id and model_name. No paid fallback or automatic retry of an ambiguous submission is allowed.
+**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` in Render. No video-generation request has been submitted. Do not enable the flag or run a real generation test until the Agnes console/account explicitly confirms that this exact model and API key are billed at $0, with no paid credits, subscription credits, or fallback billing path involved.
+
+References:
+- [Agnes Video 2.5 official API and billing documentation](https://agnes-ai.com/en/docs/agnes-video-25)
+- [Agnes public model reference](https://github.com/AgnesAI-Labs/skills/blob/main/agnes-ai-models/references/model_catalog.md)
+- [Agnes plan and quota rules](https://agnes-ai.com/zh-Hans/docs/tokenplan)
+
+## Current video adapter
+
+- Candidate model: `agnes-video-2.5-flash`.
+- Resolution: 720P only.
+- Clip duration: 4–12 whole seconds.
+- 30 seconds requires at least three clips (for example 12 + 12 + 6 seconds).
+- Submit: `POST /v1/videos`.
+- Poll: `GET /agnesapi?video_id=...&model_name=agnes-video-2.5-flash`.
+- No paid fallback; no automatic retry after an ambiguous submission.
+- Adapter is present but generation is disabled by the runtime safety gate.
 
 ## Live services
 
@@ -37,19 +55,17 @@ The API adapter uses POST /v1/videos with the current Flash payload and polls /a
 - API: https://narova-api.onrender.com
 - Provider status: https://narova-api.onrender.com/providers/status
 
-## Remaining
+## Remaining — priority order
 
-- [ ] Deploy the current Flash adapter and confirm Render is live.
-- [ ] Enable the Flash free-promotion gate only for the confirmed $0 model.
-- [ ] Run one short test clip and inspect Agnes Usage/Billing afterward.
-- [ ] Add robust provider response handling and safe polling.
-- [ ] Implement free LLM storyboard adapter.
-- [ ] Implement quota-safe multi-clip 30-second generation with serialized submissions.
-- [ ] Add temporary job state, progress, expiry and cancellation.
+- [ ] Verify Agnes Flash $0 entitlement and quota in the account console without submitting a generation request.
+- [ ] Add/verify a free LLM storyboard adapter only after account-level pricing is confirmed.
+- [ ] Implement ephemeral job state, progress, expiry and cancellation without a permanent database.
+- [ ] Implement safe polling, bounded timeouts and quota-aware serialized clip generation.
 - [ ] Add FFmpeg assembly and expiring MP4 delivery.
 - [ ] Connect the frontend prompt form to the job API.
 - [ ] Verify cleanup on success, failure, timeout, cancellation and restart.
+- [ ] Run a short video test only after the $0 account entitlement is explicitly confirmed.
 
 ## Privacy
 
-Temporary files and short-lived job state only. Never log prompts, media, signed URLs or credentials. Narova cleanup cannot guarantee deletion from third-party provider systems; provider retention must be reviewed and disclosed.
+Temporary files and short-lived job state only. Never log prompts, media, signed URLs or credentials. Narova cleanup cannot guarantee deletion from third-party provider systems; provider retention must be reviewed and disclosed separately.
