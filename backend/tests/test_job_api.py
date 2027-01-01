@@ -1,10 +1,11 @@
-from fastapi.testclient import TestClient
-
 from app import main
 from app.jobs import EphemeralJobStore
 
 
-client = TestClient(main.app)
+def make_client():
+    from fastapi.testclient import TestClient
+
+    return TestClient(main.app)
 
 
 def test_job_creation_fails_closed_until_pipeline_is_ready() -> None:
@@ -12,7 +13,7 @@ def test_job_creation_fails_closed_until_pipeline_is_ready() -> None:
     original_store = main.job_store
     main.job_store = store
     try:
-        response = client.post(
+        response = make_client().post(
             "/jobs", json={"prompt": "A cinematic mountain sunrise"}
         )
         assert response.status_code == 503
@@ -23,12 +24,12 @@ def test_job_creation_fails_closed_until_pipeline_is_ready() -> None:
 
 
 def test_job_creation_rejects_blank_prompt() -> None:
-    response = client.post("/jobs", json={"prompt": "   "})
+    response = make_client().post("/jobs", json={"prompt": "   "})
     assert response.status_code == 422
 
 
 def test_unknown_job_status_returns_not_found() -> None:
-    response = client.get("/jobs/not-a-real-job")
+    response = make_client().get("/jobs/not-a-real-job")
     assert response.status_code == 404
     assert response.json()["detail"]["code"] == "job_not_found"
 
@@ -39,7 +40,7 @@ def test_job_status_never_returns_prompt() -> None:
     original_store = main.job_store
     main.job_store = store
     try:
-        response = client.get(f"/jobs/{job.job_id}")
+        response = make_client().get(f"/jobs/{job.job_id}")
         assert response.status_code == 200
         assert "prompt" not in response.json()
         assert "private prompt text" not in response.text
@@ -53,7 +54,7 @@ def test_cancel_job_returns_cancelled_without_prompt() -> None:
     original_store = main.job_store
     main.job_store = store
     try:
-        response = client.delete(f"/jobs/{job.job_id}")
+        response = make_client().delete(f"/jobs/{job.job_id}")
         assert response.status_code == 200
         assert response.json()["status"] == "cancelled"
         assert "prompt" not in response.json()
@@ -69,7 +70,7 @@ def test_terminal_job_cannot_be_cancelled_twice() -> None:
     original_store = main.job_store
     main.job_store = store
     try:
-        response = client.delete(f"/jobs/{job.job_id}")
+        response = make_client().delete(f"/jobs/{job.job_id}")
         assert response.status_code == 409
         assert response.json()["detail"]["code"] == "job_not_cancellable"
     finally:
@@ -77,6 +78,6 @@ def test_terminal_job_cannot_be_cancelled_twice() -> None:
 
 
 def test_readiness_reports_generation_is_not_ready() -> None:
-    response = client.get("/ready")
+    response = make_client().get("/ready")
     assert response.status_code == 200
     assert response.json()["generation"] is False
