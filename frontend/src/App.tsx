@@ -84,15 +84,15 @@ export default function App() {
   const [availabilityMessage, setAvailabilityMessage] = useState('')
 
   const jobIsActive = job?.status === 'queued' || job?.status === 'processing'
-  const canStart = prompt.trim().length > 0 && prompt.trim().length <= 4000 && !isSubmitting && !jobIsActive && generationAvailable !== false
+  const canStart = prompt.trim().length > 0 && prompt.trim().length <= 4000 && !isSubmitting && !jobIsActive && generationAvailable === true
 
   useEffect(() => {
     let active = true
     async function checkAvailability() {
       try {
         const [readyResponse, providerResponse] = await Promise.all([
-          fetch(`${API_BASE_URL}/ready`),
-          fetch(`${API_BASE_URL}/providers/status`),
+          fetch(`${API_BASE_URL}/ready`, { cache: 'no-store' }),
+          fetch(`${API_BASE_URL}/providers/status`, { cache: 'no-store' }),
         ])
         if (!readyResponse.ok || !providerResponse.ok) throw new Error('Status unavailable')
         const ready = await readyResponse.json() as {
@@ -112,7 +112,10 @@ export default function App() {
           setAvailabilityMessage('')
         }
       } catch {
-        if (active) setGenerationAvailable(null)
+        if (active) {
+          setGenerationAvailable(null)
+          setAvailabilityMessage('Narova could not verify provider readiness. Refresh the check before trying again.')
+        }
       }
     }
     void checkAvailability()
@@ -127,7 +130,7 @@ export default function App() {
 
     const poll = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/jobs/${encodeURIComponent(job.job_id)}`)
+        const response = await fetch(`${API_BASE_URL}/jobs/${encodeURIComponent(job.job_id)}`, { cache: 'no-store' })
         if (response.status === 404) {
           if (!active) return
           setJob({ ...job, status: 'failed', error_code: 'job_lost_after_restart' })
@@ -270,6 +273,7 @@ export default function App() {
       </div>
 
       {availabilityMessage && <p className="notice availability-notice" role="status"><AlertCircle size={15}/>{availabilityMessage}</p>}
+      {generationAvailable !== true && <button className="secondary-button" type="button" onClick={() => window.location.reload()}>Check availability again</button>}
       {requestError && <p className="notice error-notice" role="alert"><AlertCircle size={15}/>{requestError}</p>}
 
       {job && <section className="job-panel" aria-live="polite">
