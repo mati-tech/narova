@@ -1,8 +1,8 @@
 # Project Status
 
 **Last updated:** 2027-01-01  
-**Current phase:** Phase 5 — Integrated application; new Agnes key configured, authentication and $0 account eligibility still unverified  
-**Overall status:** Frontend and Render API are deployed. The media pipeline and bounded executor are wired. The user reports replacing the Agnes key in Render; Render confirms the `AGNES_API_KEY` variable exists, and the resulting Render deployment is live. Render does not expose secret values for audit, so the key itself has not been inspected. Agnes documentation does not identify a safe authentication-only endpoint; no video-generation request has been sent with the new key. The provider gate remains OFF.
+**Current phase:** Phase 5 — Integrated application; first live Agnes request reached provider but returned HTTP 503  
+**Overall status:** Frontend and Render API are deployed. User confirmed default-user Agnes access and shared support confirmation of the temporary $0 Flash offer. The new personal key is configured in Render. A controlled 30-second integration job was accepted by Narova, but Agnes returned HTTP 503 on the provider create request; no video was completed. No automatic retry was made. The provider gate has been returned to OFF after the test; no paid fallback is configured.
 
 ## Locked target
 
@@ -51,9 +51,9 @@
 
 Agnes public documentation confirms the standard `agnes-video-2.5` model has a 720P list price of **$0.025/second**. Do not use that paid model.
 
-Agnes Support confirmed in a response shared on 2027-01-01 that `agnes-video-2.5-flash` is currently free for eligible default users under the Angel User Trial Price, for a limited time, subject to dynamic RPM limits. Support also explicitly states that Agent Plan usage is charged at list price using Plan Credits, even when a model has a $0 default-user trial price. This confirms the offer exists, but does not independently establish whether this specific account/key is a default-user key or whether its current model pricing page shows $0.
+Agnes Support confirmed in a response shared on 2027-01-01 that `agnes-video-2.5-flash` is currently free for eligible default users under the Angel User Trial Price, for a limited time, subject to dynamic RPM limits. Support also explicitly states that Agent Plan usage is charged at list price using Plan Credits, even when a model has a $0 default-user trial price. User confirmed their account is default/free. Current third-party model tracking also lists Flash 720P as temporarily $0 for default users, but no guaranteed daily quota is published; the provider's 503 response indicates the live generation attempt could not proceed.
 
-**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` remains in Render. The user supplied Agnes Support's written confirmation that the Flash video model is temporarily $0 for eligible default users; Agent Plan usage is billed at list price. The user reports a new key in Render and the variable is present; the secret itself is not readable through the Render audit interface. No documented safe auth-only check was found, so the new key has not been tested against a generation endpoint. Before a live test, verify in the account console that this account/key is default-user access (not Agent Plan or legacy Token Plan) and the model pricing page shows $0 with available quota. The app has no paid fallback.
+**Safety decision:** `AGNES_FREE_ACCESS_CONFIRMED=false` has been restored in Render after one controlled live test. The user confirmed default-user access and supplied Agnes Support's written confirmation of the temporary $0 Flash offer. The new key was used by the backend in one controlled request. Narova accepted the job, but Agnes returned HTTP 503 on the provider create request; the job failed with `provider_temporarily_unavailable`, and no completed clip/video was produced. No create retry was sent because create requests are not safely retryable after ambiguous provider errors. The test gate was closed again immediately after the failure. No paid fallback exists. Check the Agnes console usage/records for the request before any further attempt.
 
 References:
 - [Agnes Video 2.5 official API and billing documentation](https://agnes-ai.com/en/docs/agnes-video-25)
@@ -93,7 +93,8 @@ References:
 - [x] Render smoke test confirms browser CORS for `https://mati-tech.github.io` and `/providers/status` is reachable.
 - [x] Wire the media pipeline into a bounded executor with one active job, one queued job, hard timeout, cancellation and restart cleanup.
 - [x] Connect executor progress, cancellation and workspace cleanup to the API's job lifecycle.
-- [ ] User to verify in Agnes console that the account/key is a default user (not Agent Plan or legacy Token Plan), and `agnes-video-2.5-flash` currently shows $0 with free quota available.
+- [x] User confirmed their Agnes account is default/free and shared Agnes Support's written explanation of the $0 default-user offer.
+- [ ] Verify current quota / RPM in the Agnes console and investigate the HTTP 503 response before another create request.
 - [x] Avoid LLM charges in the MVP by adding a deterministic local storyboard planner; optional LLM enhancement remains deferred unless a $0 entitlement is verified.
 - [x] Implement sequential multi-clip orchestration and bounded polling; real provider requests remain locked until account-level $0 entitlement is verified.
 - [x] Implement the FFmpeg assembly module.
@@ -134,3 +135,15 @@ Temporary files and short-lived job state only. Never log prompts, media, signed
 - [x] Support clarified Agent Plan usage is billed at list price and deducts Plan Credits even for models that are $0 under default-user trial pricing.
 - [ ] Verify the actual Narova API account/key is default-user access, not Agent Plan or legacy Token Plan, and that the model pricing console currently displays $0 with free quota available.
 - [ ] Only after this account-level check, enable the explicit zero-cost gate and run a controlled end-to-end video test. No paid fallback or automatic retry is allowed.
+
+
+## First controlled live test with replacement key (2027-01-01)
+
+- [x] User confirmed Agnes account is a default/free user; Agnes Support confirmed `agnes-video-2.5-flash` is temporarily $0 for eligible default users, with dynamic RPM limits.
+- [x] Explicitly configured Render provider selection/model/base URL and temporarily enabled the zero-cost gate for one test.
+- [x] Render deployment became live; workflow smoke passed and one Narova job was accepted (`POST /jobs` returned 202).
+- [x] Agnes create request returned HTTP 503. Narova marked the job `provider_temporarily_unavailable`; no clip or final MP4 was produced.
+- [x] No automatic retry was attempted. The zero-cost gate was switched back off immediately after the failed test.
+- [x] Restored the GitHub workflow to manual-only live-video execution; no automatic generation on future pushes.
+- [ ] Check Agnes account usage/request records to confirm the 503 request incurred no billable usage and to see whether the cause was dynamic RPM or provider availability.
+- [ ] Investigate provider 503 response safely, then make one controlled retry only after confirming the prior request was not billed and the provider is available.
