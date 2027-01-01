@@ -3,6 +3,13 @@
 ## Vision
 Narova turns a written idea, story, product brief or script into a video project containing a script, storyboard, scenes, visual assets, narration, captions, soundtrack and exportable video. This is a text/story-to-video product, not a video clipping or repurposing tool.
 
+## Current delivery snapshot
+- [x] Phase 0: product direction, architecture and documentation.
+- [x] Phase 1 foundation: frontend/backend skeleton, CI and initial tests.
+- [x] Frontend deployment: GitHub Pages deployment verified on 2027-01-01.
+- [ ] Phase 2: Supabase authentication, database migrations and project CRUD.
+- [ ] Render API deployment and health verification remain outstanding.
+
 ## MVP (P0)
 1. Public landing page, authentication and dashboard.
 2. Create a project from a text prompt.
@@ -28,7 +35,7 @@ P2: quotas, subscriptions after costs are measured, teams, templates, asset libr
 - Media: Supabase Storage behind a storage abstraction; use short-lived signed URLs.
 - Rendering: FFmpeg/ffprobe.
 - Long-running work: separate background worker, never render inside ordinary API request handlers.
-- AI: provider-agnostic adapters for LLM, image, TTS and optional video generation.
+- AI: provider-agnostic adapters for LLM, image, TTS and optional video provider.
 - GPU-heavy inference: dedicated GPU provider/service, not a standard Render web service.
 
 ## Job flow
@@ -52,8 +59,8 @@ Start with deterministic mock providers and a low-cost still-image + motion + na
 
 ## Phases
 - Phase 0: foundation, product decisions and documentation.
-- Phase 1: runnable frontend/backend skeleton, CI and tests.
-- Phase 2: Supabase auth, database migrations and project CRUD.
+- Phase 1: runnable frontend/backend skeleton, CI and tests. Frontend Pages deployment is verified; API deployment remains pending.
+- Phase 2: Supabase Auth, database migrations and project CRUD.
 - Phase 3: LLM script/storyboard generation and editable scenes.
 - Phase 4: image/TTS adapters and asset storage.
 - Phase 5: worker, FFmpeg rendering, captions, preview and download.

@@ -4,12 +4,18 @@
 
 Narova is an AI-assisted video creation platform in development. Its goal is to transform a written idea, story or product brief into a structured video project: script, scenes, visual assets, narration, subtitles and an exportable video.
 
+## Live preview
+
+The frontend is deployed on GitHub Pages:
+
+**https://mati-tech.github.io/narova/**
+
 ## Current implementation
 
 - Responsive React + TypeScript + Vite landing page.
 - FastAPI backend foundation with system health and readiness endpoints.
 - Backend health tests and GitHub Actions CI workflow.
-- GitHub Pages frontend deployment workflow.
+- GitHub Pages frontend deployment workflow; latest deployment verified successful.
 - Render Blueprint for the API service.
 
 The prompt form is currently a frontend placeholder. It does not yet create or save a project, and AI generation is not connected.
@@ -17,7 +23,7 @@ The prompt form is currently a frontend placeholder. It does not yet create or s
 ## Architecture
 
 - **Frontend:** React + TypeScript + Vite, deployed as a static site on GitHub Pages.
-- **Backend:** Python + FastAPI, deployed on Render.
+- **Backend:** Python + FastAPI, intended for deployment on Render.
 - **Database and authentication:** Supabase PostgreSQL and Supabase Auth.
 - **Media storage:** Supabase Storage behind a replaceable storage abstraction.
 - **Video processing:** FFmpeg/ffprobe.
@@ -43,10 +49,10 @@ The prompt form is currently a frontend placeholder. It does not yet create or s
 6. Make cloud costs and user data transfers explicit.
 7. Never claim a deployment or test succeeded without verifying it.
 
-## Deployment
+## Deployment status
 
-- GitHub Pages serves the static frontend only.
-- Render hosts the API and background worker.
-- Supabase provides database, authentication and object storage.
+- **GitHub Pages:** frontend deployment verified successful.
+- **Render:** Blueprint is present; live API deployment is not yet verified.
+- **Supabase:** no dedicated Narova project has been created or configured yet.
 
-No production database, AI provider credentials or Render environment secrets have been configured yet. The initial GitHub Actions checks identified issues that have been fixed; the corrected runs are still pending verification.
+No production database, AI provider credentials or Render environment secrets have been configured yet. The frontend is a deployed landing-page foundation, not a functioning video-generation application.

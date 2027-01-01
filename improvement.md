@@ -1,30 +1,41 @@
 # Narova Improvement Backlog
 
+This backlog tracks the cloud-based text/story-to-video product. It does not include the separate offline long-video clipping application.
+
 ## P0 — Foundation and MVP
-- [x] React + TypeScript + Vite frontend shell.
-- [x] Responsive landing page and application shell.
-- [x] FastAPI backend and health/readiness endpoints.
-- [x] CORS configuration from environment.
+
+### Completed
+- [x] React + TypeScript + Vite frontend shell and responsive landing page.
+- [x] FastAPI backend with health/readiness endpoints and environment-based CORS.
 - [x] Backend lint/test configuration and health tests.
-- [x] Backend CI workflow; hosted checks passed on commit 63e12ab.
-- [x] Render Blueprint for API service.
+- [x] Backend CI workflow; hosted checks passed on commit `63e12ab`.
+- [x] Render Blueprint for the API service.
 - [x] Fix initial frontend TypeScript and backend Ruff failures.
 - [x] Frontend typecheck and production build passed.
-- [x] Update Pages workflow to attempt automatic Pages enablement.
-- [ ] Verify GitHub Pages deployment.
-- [ ] Commit npm lockfile and switch CI to `npm ci`.
-- [ ] Configure custom domain if desired.
-- [ ] Supabase Auth integration.
-- [ ] SQLAlchemy models and Alembic migrations.
-- [ ] Project CRUD with ownership tests.
+- [x] GitHub Pages deployment verified successfully (workflow run [#53107686047](https://github.com/mati-tech/narova/actions/runs/53107686047)).
+- [x] Keep project status, architecture and delivery notes in Markdown.
+
+### Next — platform foundation
+- [ ] Generate and commit `frontend/package-lock.json`; switch CI to `npm ci`.
+- [ ] Create a dedicated Narova Supabase project (pending user approval).
+- [ ] Configure Supabase Auth and backend JWT verification.
+- [ ] Design SQLAlchemy models and Alembic migrations.
+- [ ] Add owner-scoped project CRUD with RLS and ownership tests.
+- [ ] Deploy the FastAPI service to Render and verify `/health`.
+- [ ] Configure environment variables and CORS for the deployed frontend/API.
+- [ ] Add dashboard and project creation flow; connect the prompt form to the API.
+
+### Video creation workflow
 - [ ] Script/storyboard interface and provider abstraction.
-- [ ] Scene editing and persistence.
-- [ ] Background job abstraction and progress UI.
-- [ ] Storage abstraction and signed URL access.
-- [ ] FFmpeg rendering with synthetic fixtures.
+- [ ] Structured LLM output validation and editable scene persistence.
+- [ ] Scene image generation/upload and asset storage.
+- [ ] TTS narration and audio asset management.
+- [ ] Background job abstraction, status transitions and progress UI.
+- [ ] FFmpeg rendering using synthetic fixtures.
+- [ ] Preview, export and secure download flow.
 
 ## P1 — Generation quality
-- [ ] Real LLM adapters and structured output validation.
+- [ ] Real LLM adapters with schema validation and bounded retries.
 - [ ] Image generation adapter.
 - [ ] Text-to-speech adapter.
 - [ ] Caption styling and subtitle generation.
@@ -35,6 +46,7 @@
 ## P2 — SaaS readiness
 - [ ] Quotas and abuse protection.
 - [ ] Billing after generation economics are measured.
-- [ ] Admin observability.
+- [ ] Admin observability and operational metrics.
 - [ ] Data export and project deletion.
 - [ ] Team/workspace support if validated.
+- [ ] Security, privacy and provider data-transfer review.
