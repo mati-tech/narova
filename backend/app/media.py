@@ -185,6 +185,8 @@ def assemble_video(
         "libx264",
         "-preset",
         "veryfast",
+        "-threads",
+        "1",
         "-crf",
         "20",
     ]
