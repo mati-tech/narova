@@ -9,7 +9,8 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Callable, Literal
+from collections.abc import Callable
+from typing import Literal
 
 JobStatus = Literal["queued", "processing", "completed", "failed", "cancelled"]
 TERMINAL_STATUSES = {"completed", "failed", "cancelled"}
