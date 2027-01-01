@@ -1,6 +1,14 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from typing import Literal
 
+from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field, field_validator
+
+from app.jobs import (
+    EphemeralJobStore,
+    InvalidJobTransitionError,
+    JobNotFoundError,
+)
 from app.providers.agnes_video import (
     ALLOWED_FREE_VIDEO_MODEL,
     AgnesVideoProvider,
@@ -9,9 +17,36 @@ from app.providers.agnes_video import (
 )
 from app.settings import settings
 
+# Do not flip this until an executor, cleanup path and verified free provider
+# are connected. This prevents the API from accepting jobs it cannot execute.
+GENERATION_PIPELINE_READY = False
+job_store = EphemeralJobStore()
+
+
+class JobCreateRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("prompt")
+    @classmethod
+    def prompt_must_not_be_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Prompt must contain non-whitespace characters.")
+        return cleaned
+
+
+class JobStatusResponse(BaseModel):
+    job_id: str
+    status: Literal["queued", "processing", "completed", "failed", "cancelled"]
+    created_at: float
+    expires_at: float
+    progress: int
+    error_code: str | None = None
+
+
 app = FastAPI(
     title="Narova API",
-    version="0.2.0",
+    version="0.3.0",
     description="API for the Narova AI video studio.",
 )
 app.add_middleware(
@@ -34,8 +69,12 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/ready", tags=["system"])
-async def readiness() -> dict[str, str]:
-    return {"status": "ready", "checks": "not_configured"}
+async def readiness() -> dict[str, bool | str]:
+    return {
+        "status": "ready" if GENERATION_PIPELINE_READY else "degraded",
+        "api": True,
+        "generation": GENERATION_PIPELINE_READY,
+    }
 
 
 @app.get("/providers/status", tags=["providers"])
@@ -58,3 +97,59 @@ async def provider_status() -> dict[str, object]:
         "reason": reason,
         "note": "Configuration does not guarantee remaining provider quota.",
     }
+
+
+@app.post(
+    "/jobs",
+    response_model=JobStatusResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    tags=["jobs"],
+)
+async def create_job(request: JobCreateRequest) -> JobStatusResponse:
+    # No job is stored and no external provider is called while the pipeline
+    # is unavailable. The route is intentionally fail-closed.
+    if not GENERATION_PIPELINE_READY:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "generation_pipeline_unavailable",
+                "message": (
+                    "Video generation is not available yet. No job was created "
+                    "and no provider request was submitted."
+                ),
+            },
+        )
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail={
+            "code": "generation_executor_not_configured",
+            "message": "The generation executor is not configured.",
+        },
+    )
+
+
+@app.get("/jobs/{job_id}", response_model=JobStatusResponse, tags=["jobs"])
+async def get_job(job_id: str) -> JobStatusResponse:
+    try:
+        job = job_store.get(job_id)
+    except JobNotFoundError as exc:
+        raise HTTPException(
+            status_code=404, detail={"code": "job_not_found"}
+        ) from exc
+    return JobStatusResponse(**job.public_view())
+
+
+@app.delete("/jobs/{job_id}", response_model=JobStatusResponse, tags=["jobs"])
+async def cancel_job(job_id: str) -> JobStatusResponse:
+    try:
+        job = job_store.cancel(job_id)
+    except JobNotFoundError as exc:
+        raise HTTPException(
+            status_code=404, detail={"code": "job_not_found"}
+        ) from exc
+    except InvalidJobTransitionError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"code": "job_not_cancellable", "message": str(exc)},
+        ) from exc
+    return JobStatusResponse(**job.public_view())
