@@ -187,8 +187,10 @@ class AgnesVideoProvider:
                 task = await asyncio.wait_for(self.get_clip(video_id), timeout=remaining)
             except httpx.HTTPStatusError as exc:
                 if exc.response.status_code not in transient_statuses:
-                    raise ProviderResponseError("Agnes task polling returned an HTTP error.") from exc
-            except (httpx.TimeoutException, httpx.NetworkError, asyncio.TimeoutError):
+                    raise ProviderResponseError(
+                        "Agnes task polling returned an HTTP error."
+                    ) from exc
+            except (httpx.TimeoutException, httpx.NetworkError, TimeoutError):
                 task = None
             else:
                 if task.status == "completed":
