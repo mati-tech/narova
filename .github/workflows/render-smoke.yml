@@ -95,7 +95,7 @@ jobs:
           PY
 
   real-video:
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_zero_cost == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_zero_cost == true
     needs: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 40
