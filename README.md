@@ -38,7 +38,7 @@ Maximum quality is a goal within free model limits, not a promise that free mode
 - Process-local ephemeral job store with prompt validation, lifecycle transitions, cancellation, terminal prompt clearing and TTL cleanup.
 - Secure per-job temporary workspace with restrictive permissions, safe child paths, size-limit checks and idempotent deletion.
 - FFmpeg/ffprobe assembly module for a 30-second 720P H.264 MP4, with bounded clip count, input/output sizes, processing timeouts, safe filenames and stream validation.
-- Render build now includes the FFmpeg system package through `backend/apt.txt`; deployment verification is pending.
+- Render's native runtime already provides FFmpeg and ffprobe; no extra system package or paid service is required.
 - Job API contract added: create/status/cancel routes, validation, safe public status schema and structured errors.
 - Workspace and media tests cover path traversal, symlinks, file-size limits, duration/stream validation and isolated FFmpeg execution.
 - Job creation intentionally returns HTTP 503 until the execution pipeline is genuinely ready; it does not create a fake queued job or call an external provider.
