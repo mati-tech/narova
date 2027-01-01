@@ -59,7 +59,7 @@ A 30-second result requires multiple clips because Flash accepts at most 12 seco
 ## API contract
 
 - `GET /health`: API process health.
-- `GET /ready`: distinguishes API availability from generation readiness.
+- `GET /ready`: distinguishes API availability from generation readiness and reports whether FFmpeg/ffprobe are installed.
 - `GET /providers/status`: reports the Agnes zero-cost safety gate.
 - `POST /jobs`: validates a prompt, but currently fails closed with `503 generation_pipeline_unavailable`; no job is created.
 - `GET /jobs/{job_id}`: returns short-lived job metadata without the prompt.
