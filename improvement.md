@@ -29,7 +29,7 @@
 - [x] Implement sequential three-scene orchestration; keep actual provider calls disabled until account-level $0 entitlement is verified.
 - [x] Implement FFmpeg MP4 assembly.
 - [x] Implement expiring MP4 download delivery; connect artifact publishing to the executor.
-- [ ] Verify `/ready` reports FFmpeg and ffprobe available in the deployed service.
+- [x] Verify `/ready` reports FFmpeg and ffprobe available in the deployed service via Render smoke workflow.
 - [ ] Connect frontend prompt/progress/download flow to the API only after real job execution is ready.
 - [ ] Test end-to-end deletion across every executor exit path, including process restart.
 - [ ] Run a real short video API test only after explicit $0 account verification.
