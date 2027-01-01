@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,7 +30,12 @@ class MediaInfo:
     has_audio: bool
 
 
-def _run(command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
+def _run(
+    command: list[str],
+    timeout: int,
+    *,
+    cwd: Path | None = None,
+) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(
             command,
@@ -37,6 +43,7 @@ def _run(command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
             capture_output=True,
             text=True,
             timeout=timeout,
+            cwd=cwd,
         )
     except FileNotFoundError as exc:
         raise MediaToolError(
@@ -86,6 +93,8 @@ def probe_media(path: Path) -> MediaInfo:
 def _validate_clip_paths(clips: list[Path], workspace: Path) -> list[Path]:
     if not 1 <= len(clips) <= MAX_CLIPS:
         raise MediaToolError(f"A video must contain 1–{MAX_CLIPS} clips.")
+    if workspace.is_symlink() or not workspace.is_dir():
+        raise MediaToolError("The job workspace is not a real directory.")
     workspace_real = workspace.resolve(strict=True)
     validated: list[Path] = []
     total_bytes = 0
@@ -95,6 +104,8 @@ def _validate_clip_paths(clips: list[Path], workspace: Path) -> list[Path]:
         resolved = clip.resolve(strict=True)
         if resolved.parent != workspace_real:
             raise MediaToolError("Clip files must be direct children of the job workspace.")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", clip.name):
+            raise MediaToolError("A clip filename contains unsafe characters.")
         if clip.suffix.lower() not in {".mp4", ".mov", ".mkv", ".webm"}:
             raise MediaToolError("A clip has an unsupported file extension.")
         total_bytes += clip.stat().st_size
@@ -114,7 +125,11 @@ def assemble_video(
     The caller owns workspace cleanup and must call it from a finally block.
     """
     validated = _validate_clip_paths(clips, workspace)
-    if output.is_symlink() or output.parent.resolve(strict=True) != workspace.resolve(strict=True):
+    if (
+        output.is_symlink()
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", output.name)
+        or output.parent.resolve(strict=True) != workspace.resolve(strict=True)
+    ):
         raise MediaToolError("Output must be a direct child of the job workspace.")
     if output.suffix.lower() != ".mp4":
         raise MediaToolError("The final output must use the MP4 extension.")
@@ -168,7 +183,7 @@ def assemble_video(
     else:
         command.append("-an")
     command.extend(["-movflags", "+faststart", output.name])
-    _run(command, ASSEMBLY_TIMEOUT_SECONDS)
+    _run(command, ASSEMBLY_TIMEOUT_SECONDS, cwd=workspace)
 
     if not output.is_file() or output.is_symlink():
         raise MediaToolError("FFmpeg did not create a valid output file.")
