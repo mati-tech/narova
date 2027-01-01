@@ -19,7 +19,7 @@
 - [x] Connected the frontend studio to readiness, job creation, progress polling, cancellation and MP4 download APIs.
 - [x] Added no-store browser fetches for readiness and job polling, a manual readiness recheck, and no-cache response headers for all API responses.
 - [x] Frontend GitHub Pages build and deployment passed on commit `a9ac71f`.
-- [x] Latest Render smoke workflow passed: API healthy, FFmpeg/ffprobe present, CORS valid, `generation_enabled=false` and `provider_enabled=false`.
+- [x] Latest Render smoke workflow passed: API healthy, FFmpeg/ffprobe present, CORS valid, no-store headers present, `generation_enabled=false` and `provider_enabled=false`; a safe `POST /jobs` probe returned 503 and created no job.
 - [x] Agnes Video 2.5 Flash adapter scaffold and API payload/polling path implemented.
 - [x] Paid Agnes Video 2.5 model rejected by the adapter allowlist.
 - [x] Provider disabled by default; explicit free-access gate required.
@@ -34,6 +34,7 @@
 - [x] Added secure per-job temporary workspace: restrictive permissions on root and job directories, path traversal protection, symlink checks, size accounting and idempotent cleanup.
 - [x] Added startup cleanup of orphaned job workspaces after a process restart (single-worker deployment).
 - [x] Latest Backend CI passed Ruff and pytest: **120 tests passed** on the API no-cache change; import ordering is clean.
+- [x] Latest frontend Pages deployment passed after readiness/polling cache fixes.
 - [x] Added FFmpeg/ffprobe assembly for a 30-second H.264 MP4 with landscape, portrait and square output, stream checks, safe filenames, file-size bounds, one-thread encoding and processing timeout.
 - [x] Added a deterministic three-scene storyboard planner (3 × 10 seconds) with continuity instructions and no LLM API cost.
 - [x] Added bounded provider polling with exponential backoff; generation-create requests are never automatically retried after ambiguous failures.
