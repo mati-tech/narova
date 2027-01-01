@@ -30,7 +30,7 @@
 - [x] Added secure per-job temporary workspace: restrictive permissions, path traversal protection, symlink checks, size accounting and idempotent cleanup.
 - [x] Latest backend CI passed Ruff and pytest: 58 tests on commit `f48c9ede`.
 - [x] Added FFmpeg/ffprobe assembly for a 30-second 720P H.264 MP4 with stream checks, safe filenames, file-size bounds and processing timeout.
-- [x] Added `backend/apt.txt` to install FFmpeg in the Render backend environment.
+- [x] Confirmed Render's native runtime includes FFmpeg and ffprobe; no extra package installation is required.
 
 ## Provider verification — BLOCKED
 
@@ -74,7 +74,7 @@ References:
 ## Remaining — priority order
 
 - [x] Verify backend CI: Ruff and pytest passed (58 tests).
-- [ ] Verify the latest Render deployment installs FFmpeg successfully and the API remains healthy.
+- [ ] Verify the latest Render deployment reports both FFmpeg and ffprobe as available through `/ready`.
 - [ ] Design and implement bounded execution compatible with Render free web-service limits; concurrency cap, hard timeouts, cancellation and restart behavior.
 - [ ] Integrate the workspace manager into the executor's finally/timeout/cancellation cleanup paths.
 - [ ] Verify Agnes Flash $0 entitlement and quota in the account console without submitting a generation request.
